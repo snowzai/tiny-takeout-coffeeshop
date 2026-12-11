@@ -125,7 +125,7 @@
     if (total > 0) {
       const p = Math.min(loaded / total, 0.99);
       setProgress(p * 0.92); // 留最後 8% 給編譯
-      $("detail").textContent = `${Math.floor(p * 100)}% · ${mb(loaded)} / ${mb(total)} MB`;
+      $("detail").textContent = `${Math.floor(p * 100)}% · ${mb(Math.min(loaded, total))} / ${mb(total)} MB`;
     } else {
       setProgress(Math.min(0.9, loaded / 18e6));
       $("detail").textContent = `${mb(loaded)} MB`;
@@ -138,11 +138,27 @@
     const res = await fetch(url, { cache: "no-cache" });
     if (!res.ok || !res.body) throw new Error(`${url}：HTTP ${res.status}`);
     const total = Number(res.headers.get("Content-Length")) || 0;
+    // 伺服器加了 Content-Encoding（Azure 對 .gz 會這樣做）時瀏覽器自動解壓：讀到的是解壓後的位元組，
+    // Content-Length 卻是壓縮後的大小，直接相比會超過 100%。這時用 HEAD 取得未壓縮 game.wasm 的大小，
+    // 依比例換算回「實際下載了多少」；還沒拿到大小前只顯示讀了多少。
+    const encoded = !/^(|identity)$/i.test(res.headers.get("Content-Encoding") || "");
+    let rawTotal = 0;
+    if (encoded && total > 0) {
+      fetch("game.wasm", { method: "HEAD", cache: "no-cache" })
+        .then(r => { if (r.ok) rawTotal = Number(r.headers.get("Content-Length")) || 0; })
+        .catch(() => {});
+    }
     const reader = res.body.getReader();
     const first = await reader.read();
     const head = first.value || new Uint8Array(0);
     let loaded = 0;
-    const count = chunk => { loaded += chunk.length; onBytes(loaded, total); return chunk; };
+    const count = chunk => {
+      loaded += chunk.length;
+      if (!encoded) onBytes(loaded, total);
+      else if (rawTotal > 0) onBytes(loaded / rawTotal * total, total);
+      else onBytes(loaded, 0);
+      return chunk;
+    };
     let stream = new ReadableStream({
       start(c) { if (first.done) { c.close(); } else { c.enqueue(count(head)); } },
       async pull(c) {
