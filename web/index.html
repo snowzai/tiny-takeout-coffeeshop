@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1E1410">
+<title>Tiny Takeout 咖啡外帶</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1E1410; overflow: hidden;
+               touch-action: none; -webkit-user-select: none; user-select: none;
+               -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+
+  /* ---- 載入畫面（配色與遊戲 internal/ui/draw.go 一致）---- */
+  #loading { position: fixed; inset: 0; z-index: 10; display: flex;
+             align-items: center; justify-content: center;
+             background: radial-gradient(ellipse at 50% 42%, #3A2A20 0%, #2B1D16 38%, #1E1410 75%);
+             color: #F3E5C8; font: 14px -apple-system, "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+             transition: opacity .45s ease; }
+  #loading.done { opacity: 0; pointer-events: none; }
+  .box { display: flex; flex-direction: column; align-items: center; gap: 14px; margin-top: -4vh; }
+  @media (min-width: 560px) and (min-height: 620px) { .box { zoom: 1.25; } }
+  @media (min-width: 900px) and (min-height: 820px) { .box { zoom: 1.5; } }
+  .brand { text-align: center; line-height: 1.25; }
+  .brand small { display: block; color: #F2C14E; font-size: 11px; font-weight: 700; letter-spacing: .32em; margin-left: .32em; }
+  .brand b { font-size: 22px; letter-spacing: .12em; margin-left: .12em; }
+  #cup { width: 112px; height: 140px; margin: 4px 0 -2px; filter: drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
+  .steam path { fill: none; stroke: #F3E5C8; stroke-width: 3; stroke-linecap: round; opacity: 0;
+                animation: steam 2.4s ease-in-out infinite; }
+  .steam path:nth-child(2) { animation-delay: .8s; }
+  .steam path:nth-child(3) { animation-delay: 1.6s; }
+  @keyframes steam { 0% { opacity: 0; transform: translateY(8px); } 35% { opacity: .55; }
+                     100% { opacity: 0; transform: translateY(-10px); } }
+  #wave { animation: wave 1.6s linear infinite; }
+  @keyframes wave { from { transform: translateX(-40px); } to { transform: translateX(0); } }
+  #stage { font-size: 15px; font-weight: 600; letter-spacing: .06em; min-height: 1.3em; }
+  .bar { width: 200px; height: 6px; border-radius: 3px; background: #3A2A20; box-shadow: inset 0 0 0 1px #5C4536; overflow: hidden; }
+  #barFill { height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, #B07D52, #F2C14E); }
+  #detail { color: #BFA98A; font-size: 12px; font-variant-numeric: tabular-nums; min-height: 1.3em; margin-top: -6px; }
+  #tip { color: #8A7766; font-size: 12px; max-width: 260px; text-align: center; min-height: 2.6em;
+         line-height: 1.5; transition: opacity .3s; padding: 0 16px; }
+  #tip.fade { opacity: 0; }
+  #retry { display: none; font: inherit; font-weight: 600; color: #1E1410; background: #6DBE6A; border: 0;
+           border-radius: 8px; padding: 8px 22px; cursor: pointer; box-shadow: 0 3px 0 #3E7A3C; }
+  #loading.error #retry { display: block; }
+  #loading.error .bar, #loading.error #tip { display: none; }
+  #loading.error #stage { color: #E0604F; }
+  @media (prefers-reduced-motion: reduce) {
+    .steam path, #wave { animation: none; } .steam path { opacity: .35; }
+  }
+</style>
+</head>
+<body>
+<div id="loading" role="status" aria-live="polite"><div class="box">
+  <div class="brand"><small>TINY TAKEOUT</small><b>咖啡外帶</b></div>
+  <svg id="cup" viewBox="0 0 120 150" aria-hidden="true">
+    <defs>
+      <clipPath id="body"><path d="M27 54 H93 L85 138 Q84 144 78 144 H42 Q36 144 35 138 Z"/></clipPath>
+      <linearGradient id="coffee" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#9A6A44"/><stop offset="1" stop-color="#5E3A22"/>
+      </linearGradient>
+    </defs>
+    <g class="steam">
+      <path d="M46 30 q-6 -8 0 -16 q6 -8 0 -14"/>
+      <path d="M60 28 q-6 -8 0 -16 q6 -8 0 -14"/>
+      <path d="M74 30 q-6 -8 0 -16 q6 -8 0 -14"/>
+    </g>
+    <!-- 杯身（空的部分）＋隨進度上升的咖啡 -->
+    <path d="M27 54 H93 L85 138 Q84 144 78 144 H42 Q36 144 35 138 Z" fill="#3A2A20"/>
+    <g clip-path="url(#body)">
+      <g id="fill" style="transform: translateY(92px)">
+        <path id="wave" d="M-20 56 q10 -5 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 V160 H-20 Z" fill="url(#coffee)"/>
+      </g>
+    </g>
+    <path d="M27 54 H93 L85 138 Q84 144 78 144 H42 Q36 144 35 138 Z" fill="none" stroke="#F3E5C8" stroke-width="3" stroke-linejoin="round"/>
+    <!-- 杯套 -->
+    <path d="M31.5 86 H88.5 L86 114 H34 Z" fill="#B07D52"/>
+    <path d="M31.5 86 H88.5" stroke="#8B5E3C" stroke-width="2"/>
+    <circle cx="60" cy="100" r="7.5" fill="#F2C14E"/>
+    <path d="M56 100 h8 M60 96.5 v7" stroke="#8B5E3C" stroke-width="2" stroke-linecap="round"/>
+    <!-- 杯蓋 -->
+    <rect x="21" y="44" width="78" height="11" rx="4" fill="#F3E5C8"/>
+    <path d="M30 44 Q32 35 40 35 H80 Q88 35 90 44 Z" fill="#E4D2AE"/>
+    <rect x="52" y="36.5" width="16" height="3" rx="1.5" fill="#8A7766"/>
+  </svg>
+  <div id="stage">磨豆中…</div>
+  <div class="bar"><div id="barFill"></div></div>
+  <div id="detail"></div>
+  <div id="tip"></div>
+  <button id="retry" type="button" onclick="location.reload()">重新載入</button>
+</div></div>
+<script src="wasm_exec.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const tips = [
+    "原料用完會暫停營業，記得到「庫存」進貨",
+    "升級「倉庫」可以放著不管更久",
+    "點客人頭上的小費泡泡，可以多賺一筆",
+    "上班尖峰時，來客變成 2.5 倍",
+    "狀態列的「升級建議」會告訴你先升哪一項",
+    "關掉網頁也會繼續營業，原料用完就休息",
+  ];
+  let tipIdx = Math.floor(Math.random() * tips.length);
+  $("tip").textContent = "小提示：" + tips[tipIdx];
+  const tipTimer = setInterval(() => {
+    $("tip").classList.add("fade");
+    setTimeout(() => { tipIdx = (tipIdx + 1) % tips.length; $("tip").textContent = "小提示：" + tips[tipIdx]; $("tip").classList.remove("fade"); }, 300);
+  }, 3500);
+
+  // 進度 0..1：杯子裝滿 92px，進度條同步。每個畫格最多更新一次 DOM，
+  // 不用 CSS transition（每個下載區塊都重設 transition 會讓畫面落後文字很多）。
+  let target = 0, queued = false;
+  const setProgress = p => {
+    target = Math.max(0, Math.min(1, p));
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      $("fill").style.transform = `translateY(${(1 - target) * 92}px)`;
+      $("barFill").style.width = (target * 100).toFixed(1) + "%";
+    });
+  };
+  const mb = n => (n / 1048576).toFixed(1);
+  const onBytes = (loaded, total) => {
+    if (total > 0) {
+      const p = Math.min(loaded / total, 0.99);
+      setProgress(p * 0.92); // 留最後 8% 給編譯
+      $("detail").textContent = `${Math.floor(p * 100)}% · ${mb(loaded)} / ${mb(total)} MB`;
+    } else {
+      setProgress(Math.min(0.9, loaded / 18e6));
+      $("detail").textContent = `${mb(loaded)} MB`;
+    }
+  };
+
+  // 下載並編譯。先試預先壓縮的 game.wasm.gz（Azure SWA 不會自動壓縮 wasm：17 MB → 4 MB），
+  // 用第一個區塊的魔術數字判斷：伺服器若已經自動解壓（00 61 73 6D）就不再解壓。
+  async function instantiate(url, go) {
+    const res = await fetch(url, { cache: "no-cache" });
+    if (!res.ok || !res.body) throw new Error(`${url}：HTTP ${res.status}`);
+    const total = Number(res.headers.get("Content-Length")) || 0;
+    const reader = res.body.getReader();
+    const first = await reader.read();
+    const head = first.value || new Uint8Array(0);
+    let loaded = 0;
+    const count = chunk => { loaded += chunk.length; onBytes(loaded, total); return chunk; };
+    let stream = new ReadableStream({
+      start(c) { if (first.done) { c.close(); } else { c.enqueue(count(head)); } },
+      async pull(c) {
+        const { done, value } = await reader.read();
+        if (done) { $("stage").textContent = "沖煮中…"; $("detail").textContent = "準備開店"; setProgress(0.95); c.close(); return; }
+        c.enqueue(count(value));
+      },
+      cancel(reason) { return reader.cancel(reason); },
+    });
+    if (head[0] === 0x1f && head[1] === 0x8b) {
+      stream = stream.pipeThrough(new DecompressionStream("gzip"));
+    }
+    const wasm = new Response(stream, { headers: { "Content-Type": "application/wasm" } });
+    if (WebAssembly.instantiateStreaming) {
+      return WebAssembly.instantiateStreaming(wasm, go.importObject);
+    }
+    return WebAssembly.instantiate(await wasm.arrayBuffer(), go.importObject);
+  }
+
+  function fail(err) {
+    clearInterval(tipTimer);
+    $("loading").classList.add("error");
+    $("stage").textContent = "載入失敗";
+    $("detail").textContent = String(err && err.message || err).slice(0, 120);
+  }
+
+  async function main() {
+    if (typeof WebAssembly !== "object") throw new Error("這個瀏覽器不支援 WebAssembly");
+    let go = new Go();
+    let result;
+    try {
+      if (!("DecompressionStream" in window)) throw new Error("瀏覽器不支援解壓縮");
+      result = await instantiate("game.wasm.gz", go);
+    } catch (e) {
+      console.warn("改用未壓縮的 game.wasm：", e);
+      go = new Go();
+      setProgress(0);
+      $("stage").textContent = "磨豆中…";
+      result = await instantiate("game.wasm", go);
+    }
+    $("stage").textContent = "開店囉！";
+    $("detail").textContent = "";
+    setProgress(1);
+    go.run(result.instance);
+    // 等遊戲畫出第一個畫面再淡出
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
+      clearInterval(tipTimer);
+      $("loading").classList.add("done");
+      setTimeout(() => $("loading").remove(), 500);
+    }, 250)));
+  }
+  main().catch(fail);
+})();
+</script>
+</body>
+</html>

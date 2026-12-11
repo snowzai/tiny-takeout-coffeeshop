@@ -1,0 +1,21 @@
+# 建置產物：桌面版 exe 與 wasm 都由本機或 CI 產生，不進版控。
+/build/
+*.exe
+*.test
+*.out
+/web/game.wasm
+/web/game.wasm.gz
+# wasm_exec.js 必須與編譯用的 Go 版本一致，CI 從 GOROOT 複製。
+/web/wasm_exec.js
+
+# 完整字型 12 MB，只有 tools/subset_font.py 用得到（來源：../go-dungeon/assets）。
+# 遊戲內嵌的是子集化後的 assets/font.ttf（有進版控）。
+/assets/font-full.ttf
+
+# 本機設定與文件（照 go-dungeon 慣例：docs 與 markdown 不進版控）
+.claude/
+/docs
+*.md
+# 例外：公開 repo 首頁給玩家看的說明（GitHub 優先顯示 .github/README.md）
+!/.github/README.md
+.env

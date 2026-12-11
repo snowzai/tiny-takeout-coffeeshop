@@ -1,0 +1,100 @@
+# 部署 Tiny Takeout 咖啡外帶的網頁版到 Azure Static Web Apps。
+# 改自 go-dungeon 已驗證的 workflow。
+#
+# 前置作業（只做一次）：
+#   1. Azure Portal 建 Static Web App（Free），Deployment source 選「Other」
+#   2. Overview → Manage deployment token，複製 token
+#   3. GitHub repo → Settings → Secrets and variables → Actions → New repository secret
+#      名稱：AZURE_STATIC_WEB_APPS_API_TOKEN_ICY_BAY_09B6D8610，值：上面那串
+#
+# 只讀這一個帶 app 後綴的 secret：檢查與部署兩步讀同一個名字，
+# 不會出現「檢查過了、部署卻用另一把 token 失敗」的情況。
+
+name: 部署到 Azure Static Web Apps
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+# 不開 pull_request 觸發：沒有 PR 預覽環境，也就不會有 PR closed 清理
+# 跟正式部署搶同一個 concurrency 群組的問題。
+
+concurrency:
+  group: swa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build_and_deploy:
+    runs-on: ubuntu-latest
+    name: 建置與部署
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 檢查部署 token
+        # 放最前面：token 沒設或貼歪時馬上失敗，不必等測試和編譯跑完。
+        env:
+          TOKEN: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_ICY_BAY_09B6D8610 }}
+        run: |
+          NAME=AZURE_STATIC_WEB_APPS_API_TOKEN_ICY_BAY_09B6D8610
+          if [ -z "$TOKEN" ]; then
+            echo "::error::沒有設定 secret $NAME。到 repo 的 Settings -> Secrets and variables -> Actions 新增，值取自 Azure Portal 上 Static Web App 的 Manage deployment token。"
+            exit 1
+          fi
+          CLEAN=$(printf %s "$TOKEN" | tr -d "[:space:]")
+          if [ ${#CLEAN} -ne ${#TOKEN} ]; then
+            echo "::error::$NAME 含有空白或換行字元（原長度 ${#TOKEN}，去掉空白後 ${#CLEAN}），請重新複製貼上。"
+            exit 1
+          fi
+          # 只印長度與 sha256 前 8 碼，用來確認 secret 更新有沒有生效，反推不回原值。
+          echo "token 長度 ${#TOKEN}，指紋 $(printf %s "$TOKEN" | sha256sum | cut -c1-8)"
+
+      - name: 安裝 Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: 安裝 Ebitengine 的 Linux 相依
+        # internal/ui 與 platform 會 import Ebitengine，Linux 上要 cgo 綁 GLFW，
+        # 並需要 X server（下面用 xvfb-run）。
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libc6-dev libx11-dev libglu1-mesa-dev libgl1-mesa-dev libxcursor-dev libxi-dev libxinerama-dev libxrandr-dev libxxf86vm-dev libasound2-dev pkg-config xvfb
+
+      - name: 跑測試
+        run: xvfb-run -a -s "-screen 0 1280x720x24" go test ./...
+
+      - name: 檢查 wasm 版程式
+        # 存檔、實例鎖、視窗各有 js / 非 js 兩份實作，平常測試只編得到非 js 那份。
+        env:
+          GOOS: js
+          GOARCH: wasm
+        run: go vet ./...
+
+      - name: 編譯 WebAssembly
+        env:
+          GOOS: js
+          GOARCH: wasm
+        run: go build -ldflags "-s -w" -trimpath -o web/game.wasm ./cmd/coffeeshop
+
+      - name: 預先壓縮 wasm
+        # Azure SWA 不會自動壓縮 .wasm（17 MB 原檔直接傳）；index.html 先抓 .gz 再用瀏覽器解壓，失敗才退回原檔。
+        run: gzip -9 -k -f web/game.wasm
+
+      - name: 取得 wasm_exec.js
+        # 版本必須跟編譯用的 Go 一致；Go 1.24 起在 lib/wasm。
+        run: cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" web/
+
+      - name: 檢查產出
+        run: ls -lh web/
+
+      - name: 部署
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN_ICY_BAY_09B6D8610 }}
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          action: "upload"
+          app_location: "./web"
+          api_location: ""
+          output_location: "."
+          # wasm 已經用 Go 編好；不讓 Oryx 自動建置（它不認得 Go）。
+          skip_app_build: true

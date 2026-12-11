@@ -1,0 +1,173 @@
+# 發布桌面版到 GitHub Releases。
+#
+# 用法：在 main 上打版本 tag 並推上去，例如
+#   git tag v1.0.0 && git push origin v1.0.0
+# 流程：測試 → 建立草稿 Release → 三個系統各自編譯、試開、上傳 → 全部成功才公開。
+# 任何一步失敗，Release 會停在草稿，不會被玩家看到；修好後刪掉草稿與 tag 再重打。
+#
+# macOS 與 Linux 的 Ebitengine 需要 cgo，必須在各自的系統上編譯（不能從 Windows 交叉編譯）。
+
+name: 發布桌面版
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  VERSION: ${{ github.ref_name }}
+
+jobs:
+  test:
+    name: 測試
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: 安裝 Ebitengine 的 Linux 相依
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libc6-dev libx11-dev libglu1-mesa-dev libgl1-mesa-dev libxcursor-dev libxi-dev libxinerama-dev libxrandr-dev libxxf86vm-dev libasound2-dev pkg-config xvfb
+      - name: 跑測試
+        run: xvfb-run -a -s "-screen 0 1280x720x24" go test ./...
+
+  draft:
+    name: 建立草稿 Release
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: 建立草稿
+        run: |
+          sed "s/__VERSION__/$VERSION/g" packaging/release-notes.txt > notes.md
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "::error::Release $VERSION 已存在。要重發請先刪掉它（gh release delete $VERSION）。"
+            exit 1
+          fi
+          gh release create "$VERSION" --draft --verify-tag \
+            --title "Tiny Takeout 咖啡外帶 $VERSION" --notes-file notes.md
+
+  windows:
+    name: Windows x64
+    needs: draft
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: 編譯
+        run: go build -trimpath -ldflags "-H=windowsgui -s -w -X main.version=$env:VERSION" -o pkg/TinyTakeout/TinyTakeout.exe ./cmd/coffeeshop
+      - name: 試開
+        # CI 主機沒有顯示卡，開不起來只記警告；Windows 版每次改版都在本機實測過。
+        run: |
+          $p = Start-Process pkg/TinyTakeout/TinyTakeout.exe -PassThru
+          Start-Sleep 8
+          if ($p.HasExited) { Write-Output "::warning::Windows 版 8 秒內結束（結束碼 $($p.ExitCode)），請在本機確認。" }
+          else { Stop-Process -Id $p.Id -Force; Write-Output "Windows 版啟動正常" }
+      - name: 打包並上傳
+        run: |
+          $utf8bom = New-Object System.Text.UTF8Encoding $true
+          $txt = (Get-Content packaging/說明.txt -Raw -Encoding utf8).Replace("__VERSION__", $env:VERSION) -replace "`r?`n", "`r`n"
+          [IO.File]::WriteAllText("$PWD/pkg/TinyTakeout/說明.txt", $txt, $utf8bom)
+          Copy-Item assets/OFL.txt pkg/TinyTakeout/
+          $zip = "TinyTakeout-$env:VERSION-windows-x64.zip"
+          Compress-Archive -Path pkg/TinyTakeout -DestinationPath $zip
+          gh release upload $env:VERSION $zip --clobber
+
+  macos:
+    name: macOS（通用）
+    needs: draft
+    runs-on: macos-latest
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+      CGO_ENABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: 編譯 arm64 與 amd64，合併成通用執行檔
+        run: |
+          for a in arm64 amd64; do
+            arch=$a; [ $a = amd64 ] && arch=x86_64
+            CC="clang -arch $arch" GOARCH=$a go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o build/TinyTakeout-$a ./cmd/coffeeshop
+          done
+          APP=pkg/TinyTakeout.app
+          mkdir -p $APP/Contents/MacOS $APP/Contents/Resources
+          lipo -create -output $APP/Contents/MacOS/TinyTakeout build/TinyTakeout-arm64 build/TinyTakeout-amd64
+          lipo -info $APP/Contents/MacOS/TinyTakeout
+          sed "s/__VERSION__/${VERSION#v}/g" packaging/Info.plist > $APP/Contents/Info.plist
+          cp assets/OFL.txt $APP/Contents/Resources/
+          # 沒有開發者憑證：做 ad-hoc 簽章，Apple 晶片才能執行；首次開啟仍需右鍵「打開」。
+          codesign --force --deep --sign - $APP
+          codesign --verify --verbose $APP
+      - name: 試開
+        run: |
+          pkg/TinyTakeout.app/Contents/MacOS/TinyTakeout & pid=$!
+          sleep 8
+          if kill -0 $pid 2>/dev/null; then kill $pid; echo "macOS 版啟動正常"
+          else echo "::warning::macOS 版 8 秒內結束，CI 主機可能沒有可用的圖形環境，請找 Mac 實測。"; fi
+      - name: 打包並上傳
+        run: |
+          sed "s/__VERSION__/$VERSION/g" packaging/說明.txt > pkg/說明.txt
+          cp assets/OFL.txt pkg/
+          mv pkg TinyTakeout
+          ZIP=TinyTakeout-$VERSION-macos.zip
+          ditto -c -k --keepParent TinyTakeout $ZIP
+          gh release upload $VERSION $ZIP --clobber
+
+  linux:
+    name: Linux x64
+    needs: draft
+    # 用較舊的 Ubuntu 編譯，glibc 版本低，新舊發行版都能跑。
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: 安裝 Ebitengine 的 Linux 相依
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libc6-dev libx11-dev libglu1-mesa-dev libgl1-mesa-dev libxcursor-dev libxi-dev libxinerama-dev libxrandr-dev libxxf86vm-dev libasound2-dev pkg-config xvfb
+      - name: 編譯
+        run: go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o pkg/TinyTakeout/TinyTakeout ./cmd/coffeeshop
+      - name: 試開（xvfb）
+        run: |
+          set +e
+          timeout 8 xvfb-run -a -s "-screen 0 1280x720x24" pkg/TinyTakeout/TinyTakeout
+          code=$?
+          if [ $code -ne 124 ]; then echo "::error::Linux 版 8 秒內結束（結束碼 $code）"; exit 1; fi
+          echo "Linux 版啟動正常"
+      - name: 打包並上傳
+        run: |
+          sed "s/__VERSION__/$VERSION/g" packaging/說明.txt > pkg/TinyTakeout/說明.txt
+          cp assets/OFL.txt pkg/TinyTakeout/
+          chmod +x pkg/TinyTakeout/TinyTakeout
+          TGZ=TinyTakeout-$VERSION-linux-x64.tar.gz
+          tar -C pkg -czf $TGZ TinyTakeout
+          gh release upload $VERSION $TGZ --clobber
+
+  publish:
+    name: 公開 Release
+    needs: [windows, macos, linux]
+    runs-on: ubuntu-latest
+    steps:
+      - name: 公開
+        run: |
+          gh release view "$VERSION" --json assets -q '.assets[].name'
+          gh release edit "$VERSION" --draft=false --latest

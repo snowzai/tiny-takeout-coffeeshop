@@ -1,0 +1,33 @@
+Tiny Takeout 咖啡外帶 __VERSION__
+================================
+
+桌面角落置頂的小視窗咖啡外帶店放置遊戲。客人自動上門、咖啡師自動出杯，
+記得進貨（咖啡豆、牛奶、外帶杯），原料用完就會休息。
+
+【開始玩】
+- Windows：解壓縮後執行 TinyTakeout.exe。
+  第一次開啟若出現「Windows 已保護您的電腦」，按「其他資訊」→「仍要執行」。
+- macOS：解壓縮後把 TinyTakeout.app 拖到「應用程式」，然後在 App 上按右鍵 →「打開」。
+  macOS 15 以後若提示無法打開，到「系統設定 → 隱私權與安全性」最下方按「強制打開」；
+  或在終端機執行：xattr -dr com.apple.quarantine /Applications/TinyTakeout.app
+- Linux：解壓縮後執行 ./TinyTakeout（需要桌面環境與 OpenGL，X11 或 XWayland）。
+
+（這個遊戲沒有購買程式碼簽章，所以作業系統會提醒一次，之後就不會了。）
+
+【操作】
+- 拖動上方標題列移動視窗；標題列按鈕可以置頂、縮成迷你條、關閉。
+- 點客人頭上的小費泡泡多賺一筆；「庫存」分頁一鍵進貨；「升級」裡可以升級倉庫。
+- 關掉也會繼續營業（最多 8 小時），原料用完就休息。
+
+【存檔位置】
+- Windows：%APPDATA%\tiny-takeout-coffeeshop
+- macOS：~/Library/Application Support/tiny-takeout-coffeeshop
+- Linux：~/.config/tiny-takeout-coffeeshop
+存檔會保留一份備份（save.bak.json）。移除遊戲時刪掉這個資料夾即可。
+
+【網頁版】
+https://icy-bay-09b6d8610.5.azurestaticapps.net
+（網頁版存檔在瀏覽器裡，跟桌面版不共用。）
+
+【授權】
+遊戲字型：Noto Sans TC（SIL Open Font License 1.1，全文見 OFL.txt）。

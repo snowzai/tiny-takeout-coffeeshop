@@ -1,0 +1,14 @@
+{
+  "mimeTypes": {
+    ".wasm": "application/wasm",
+    ".gz": "application/octet-stream"
+  },
+  "navigationFallback": {
+    "rewrite": "/index.html",
+    "exclude": ["/*.wasm", "/*.gz", "/*.js"]
+  },
+  "globalHeaders": {
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "no-cache"
+  }
+}
