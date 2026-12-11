@@ -1,0 +1,1757 @@
+{
+  "frames": {
+    "barista0_idle_0": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista0_idle_1": {
+      "frame": {
+        "x": 69,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista0_idle_2": {
+      "frame": {
+        "x": 138,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista0_idle_3": {
+      "frame": {
+        "x": 207,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista0_idle_4": {
+      "frame": {
+        "x": 276,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista0_idle_5": {
+      "frame": {
+        "x": 345,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista0_idle_6": {
+      "frame": {
+        "x": 414,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista0_idle_7": {
+      "frame": {
+        "x": 483,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista0_work_0": {
+      "frame": {
+        "x": 552,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista0_work_1": {
+      "frame": {
+        "x": 0,
+        "y": 101,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista0_work_2": {
+      "frame": {
+        "x": 69,
+        "y": 101,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista0_work_3": {
+      "frame": {
+        "x": 138,
+        "y": 101,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista0_work_4": {
+      "frame": {
+        "x": 207,
+        "y": 101,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista0_work_5": {
+      "frame": {
+        "x": 276,
+        "y": 101,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista0_work_6": {
+      "frame": {
+        "x": 345,
+        "y": 101,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista0_work_7": {
+      "frame": {
+        "x": 414,
+        "y": 101,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista1_idle_0": {
+      "frame": {
+        "x": 483,
+        "y": 101,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista1_idle_1": {
+      "frame": {
+        "x": 552,
+        "y": 101,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista1_idle_2": {
+      "frame": {
+        "x": 0,
+        "y": 202,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista1_idle_3": {
+      "frame": {
+        "x": 69,
+        "y": 202,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista1_idle_4": {
+      "frame": {
+        "x": 138,
+        "y": 202,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista1_idle_5": {
+      "frame": {
+        "x": 207,
+        "y": 202,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista1_idle_6": {
+      "frame": {
+        "x": 276,
+        "y": 202,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista1_idle_7": {
+      "frame": {
+        "x": 345,
+        "y": 202,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista1_work_0": {
+      "frame": {
+        "x": 414,
+        "y": 202,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista1_work_1": {
+      "frame": {
+        "x": 483,
+        "y": 202,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista1_work_2": {
+      "frame": {
+        "x": 552,
+        "y": 202,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista1_work_3": {
+      "frame": {
+        "x": 0,
+        "y": 303,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista1_work_4": {
+      "frame": {
+        "x": 69,
+        "y": 303,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista1_work_5": {
+      "frame": {
+        "x": 138,
+        "y": 303,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista1_work_6": {
+      "frame": {
+        "x": 207,
+        "y": 303,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista1_work_7": {
+      "frame": {
+        "x": 276,
+        "y": 303,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista2_idle_0": {
+      "frame": {
+        "x": 345,
+        "y": 303,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista2_idle_1": {
+      "frame": {
+        "x": 414,
+        "y": 303,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista2_idle_2": {
+      "frame": {
+        "x": 483,
+        "y": 303,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista2_idle_3": {
+      "frame": {
+        "x": 552,
+        "y": 303,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista2_idle_4": {
+      "frame": {
+        "x": 0,
+        "y": 404,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista2_idle_5": {
+      "frame": {
+        "x": 69,
+        "y": 404,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista2_idle_6": {
+      "frame": {
+        "x": 138,
+        "y": 404,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista2_idle_7": {
+      "frame": {
+        "x": 207,
+        "y": 404,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista2_work_0": {
+      "frame": {
+        "x": 276,
+        "y": 404,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista2_work_1": {
+      "frame": {
+        "x": 345,
+        "y": 404,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista2_work_2": {
+      "frame": {
+        "x": 414,
+        "y": 404,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista2_work_3": {
+      "frame": {
+        "x": 483,
+        "y": 404,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista2_work_4": {
+      "frame": {
+        "x": 552,
+        "y": 404,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista2_work_5": {
+      "frame": {
+        "x": 0,
+        "y": 505,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista2_work_6": {
+      "frame": {
+        "x": 69,
+        "y": 505,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista2_work_7": {
+      "frame": {
+        "x": 138,
+        "y": 505,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista3_idle_0": {
+      "frame": {
+        "x": 207,
+        "y": 505,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista3_idle_1": {
+      "frame": {
+        "x": 276,
+        "y": 505,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista3_idle_2": {
+      "frame": {
+        "x": 345,
+        "y": 505,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista3_idle_3": {
+      "frame": {
+        "x": 414,
+        "y": 505,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista3_idle_4": {
+      "frame": {
+        "x": 483,
+        "y": 505,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista3_idle_5": {
+      "frame": {
+        "x": 552,
+        "y": 505,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista3_idle_6": {
+      "frame": {
+        "x": 0,
+        "y": 606,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista3_idle_7": {
+      "frame": {
+        "x": 69,
+        "y": 606,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista3_work_0": {
+      "frame": {
+        "x": 138,
+        "y": 606,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista3_work_1": {
+      "frame": {
+        "x": 207,
+        "y": 606,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista3_work_2": {
+      "frame": {
+        "x": 276,
+        "y": 606,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista3_work_3": {
+      "frame": {
+        "x": 345,
+        "y": 606,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista3_work_4": {
+      "frame": {
+        "x": 414,
+        "y": 606,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista3_work_5": {
+      "frame": {
+        "x": 483,
+        "y": 606,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista3_work_6": {
+      "frame": {
+        "x": 552,
+        "y": 606,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista3_work_7": {
+      "frame": {
+        "x": 0,
+        "y": 707,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista4_idle_0": {
+      "frame": {
+        "x": 69,
+        "y": 707,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista4_idle_1": {
+      "frame": {
+        "x": 138,
+        "y": 707,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista4_idle_2": {
+      "frame": {
+        "x": 207,
+        "y": 707,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista4_idle_3": {
+      "frame": {
+        "x": 276,
+        "y": 707,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista4_idle_4": {
+      "frame": {
+        "x": 345,
+        "y": 707,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista4_idle_5": {
+      "frame": {
+        "x": 414,
+        "y": 707,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista4_idle_6": {
+      "frame": {
+        "x": 483,
+        "y": 707,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista4_idle_7": {
+      "frame": {
+        "x": 552,
+        "y": 707,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 250
+    },
+    "barista4_work_0": {
+      "frame": {
+        "x": 0,
+        "y": 808,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista4_work_1": {
+      "frame": {
+        "x": 69,
+        "y": 808,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista4_work_2": {
+      "frame": {
+        "x": 138,
+        "y": 808,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista4_work_3": {
+      "frame": {
+        "x": 207,
+        "y": 808,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista4_work_4": {
+      "frame": {
+        "x": 276,
+        "y": 808,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista4_work_5": {
+      "frame": {
+        "x": 345,
+        "y": 808,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista4_work_6": {
+      "frame": {
+        "x": 414,
+        "y": 808,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    },
+    "barista4_work_7": {
+      "frame": {
+        "x": 483,
+        "y": 808,
+        "w": 67,
+        "h": 99
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 99
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 99
+      },
+      "duration": 100
+    }
+  },
+  "meta": {
+    "app": "vex",
+    "version": "0.1.0",
+    "image": "barista_sheet.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 619,
+      "h": 907
+    },
+    "scale": "2",
+    "frameTags": [
+      {
+        "name": "barista0_idle",
+        "from": 0,
+        "to": 7,
+        "direction": "forward"
+      },
+      {
+        "name": "barista0_work",
+        "from": 8,
+        "to": 15,
+        "direction": "forward"
+      },
+      {
+        "name": "barista1_idle",
+        "from": 16,
+        "to": 23,
+        "direction": "forward"
+      },
+      {
+        "name": "barista1_work",
+        "from": 24,
+        "to": 31,
+        "direction": "forward"
+      },
+      {
+        "name": "barista2_idle",
+        "from": 32,
+        "to": 39,
+        "direction": "forward"
+      },
+      {
+        "name": "barista2_work",
+        "from": 40,
+        "to": 47,
+        "direction": "forward"
+      },
+      {
+        "name": "barista3_idle",
+        "from": 48,
+        "to": 55,
+        "direction": "forward"
+      },
+      {
+        "name": "barista3_work",
+        "from": 56,
+        "to": 63,
+        "direction": "forward"
+      },
+      {
+        "name": "barista4_idle",
+        "from": 64,
+        "to": 71,
+        "direction": "forward"
+      },
+      {
+        "name": "barista4_work",
+        "from": 72,
+        "to": 79,
+        "direction": "forward"
+      }
+    ]
+  }
+}

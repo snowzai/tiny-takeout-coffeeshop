@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"tinytakeout/assets"
 )
 
 func TestMoney(t *testing.T) {
@@ -79,5 +81,24 @@ func TestScaleFits(t *testing.T) {
 	}
 	if got := fitScale(1.5, 1920, 1080); got != 1.5 {
 		t.Errorf("fitScale 不可升級：得 %v", got)
+	}
+}
+
+func TestBaristaAtlas(t *testing.T) {
+	rects, scale, err := parseAtlas(assets.BaristaJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if scale != 2 {
+		t.Errorf("圖集每單位應為 2 px，得 %v", scale)
+	}
+	for k := range baristaKinds {
+		for _, work := range []bool{false, true} {
+			for f := range baristaFrames {
+				if r, ok := rects[baristaFrameName(k, work, f)]; !ok || r.Dx() < 60 || r.Dy() < 90 {
+					t.Errorf("缺少或尺寸不對：%s %v", baristaFrameName(k, work, f), r)
+				}
+			}
+		}
 	}
 }

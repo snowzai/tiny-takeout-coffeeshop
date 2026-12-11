@@ -463,46 +463,6 @@ func pick[T any](list []T, id int64, salt uint64) T {
 	return list[int((h>>7)%uint64(len(list)))]
 }
 
-func drawBarista(c canvas, x, feet float64, idx int, busy bool, t float64) {
-	bob := 0.0
-	if busy {
-		bob = math.Sin(t*10) * 0.8
-	}
-	y := feet + bob
-	skin := skinTones[idx%len(skinTones)]
-	hair := hairColors[(idx*2)%len(hairColors)]
-	// 手臂（先畫在身體後面）
-	arm := withAlpha(lighten(colCream, 0.2), 1)
-	c.line(x-7, y-21, x-10, y-11, 3.2, arm)
-	if busy {
-		hy := y - 15 + math.Sin(t*9)*3
-		c.line(x+7, y-21, x+12, hy, 3.2, arm)
-		c.circle(x+12, hy, 1.8, skin)
-	} else {
-		c.line(x+7, y-21, x+10, y-11, 3.2, arm)
-	}
-	// 身體：白襯衫 + 綠圍裙
-	c.roundRect(x-8, y-26, 16, 26, 4, colCream)
-	c.roundRect(x-6, y-19, 12, 19, 2, colApron)
-	c.line(x-5, y-19, x-3, y-25, 1.2, colApron)
-	c.line(x+5, y-19, x+3, y-25, 1.2, colApron)
-	c.rect(x-3, y-12, 6, 4, darken(colApron, 0.25))
-	// 頭
-	c.circle(x, y-34, 7.2, hair)
-	c.circle(x, y-32.2, 6.3, skin)
-	c.fillRound(x-6.6, y-39, 13.2, 4.5, [4]float64{4, 4, 1, 1}, hair)
-	ey := y - 32
-	if busy {
-		ey += 0.8
-	}
-	if math.Mod(t*0.37, 1) > 0.04 { // 偶爾眨眼
-		c.circle(x-2.3, ey, 0.85, rgb(0x2A, 0x1C, 0x14))
-		c.circle(x+2.3, ey, 0.85, rgb(0x2A, 0x1C, 0x14))
-	}
-	c.circle(x-3.8, ey+2, 1, withAlpha(rgb(0xF0, 0x90, 0x80), 0.5))
-	c.circle(x+3.8, ey+2, 1, withAlpha(rgb(0xF0, 0x90, 0x80), 0.5))
-}
-
 func drawCustomer(c canvas, a *actor, oy, t float64) {
 	feet := oy + a.y
 	dx := a.tx - a.x

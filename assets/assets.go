@@ -6,3 +6,11 @@ import _ "embed"
 
 //go:embed font.ttf
 var Font []byte
+
+// 咖啡師圖集：art/barista.vx.js 用 vex 產生（每單位 2 px），見該檔開頭的重建方式。
+//
+//go:embed sprites/barista.png
+var BaristaPNG []byte
+
+//go:embed sprites/barista.json
+var BaristaJSON []byte

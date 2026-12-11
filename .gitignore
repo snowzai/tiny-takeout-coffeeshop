@@ -19,3 +19,6 @@
 # 例外：公開 repo 首頁給玩家看的說明（GitHub 優先顯示 .github/README.md）
 !/.github/README.md
 .env
+
+# vex 的建置輸出與預覽（圖集複製到 assets/sprites 才進版控）
+/art/out/
