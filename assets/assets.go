@@ -14,3 +14,11 @@ var BaristaPNG []byte
 
 //go:embed sprites/barista.json
 var BaristaJSON []byte
+
+// 客人圖集：art/customer.vx.js 用 vex 產生（每單位 2 px）。
+//
+//go:embed sprites/customer.png
+var CustomerPNG []byte
+
+//go:embed sprites/customer.json
+var CustomerJSON []byte

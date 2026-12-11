@@ -39,7 +39,6 @@ type actor struct {
 	x, y   float64
 	tx, ty float64
 	kind   actorKind
-	shirt  color.RGBA
 	drink  sim.DrinkID
 	cup    bool
 	wait   float64
@@ -86,8 +85,7 @@ func (sc *scene) background(c canvas) *ebiten.Image {
 func newScene() *scene { return &scene{actors: map[int64]*actor{}, tipX: stationX(0)} }
 
 func (sc *scene) spawn(id int64, x, y float64, kind actorKind, d sim.DrinkID) *actor {
-	a := &actor{id: id, x: x, y: y, tx: x, ty: y, kind: kind, drink: d,
-		shirt: shirtColors[int(uint64(id)*2654435761%uint64(len(shirtColors)))]}
+	a := &actor{id: id, x: x, y: y, tx: x, ty: y, kind: kind, drink: d}
 	sc.actors[id] = a
 	return a
 }
@@ -447,94 +445,5 @@ func drawMachine(c canvas, x, y float64, lv int, busy bool, drink color.RGBA, t 
 	if busy {
 		c.line(x, y+18, x, y+19.5, 1, drink)
 		c.roundRect(x-2.5, y+19.5, 5, 4.5, 1, colCream)
-	}
-}
-
-// 角色外觀依 id 決定，同一位客人每次看起來都一樣。
-var (
-	skinTones  = []color.RGBA{rgb(0xF5, 0xD0, 0xAE), rgb(0xE2, 0xAE, 0x82), rgb(0xB9, 0x82, 0x5A)}
-	hairColors = []color.RGBA{rgb(0x2E, 0x1F, 0x16), rgb(0x5A, 0x38, 0x20), rgb(0x8A, 0x5A, 0x2E), rgb(0xC9, 0xA0, 0x5A), rgb(0x55, 0x55, 0x60)}
-	hairStyles = []int{0, 1, 2, 3, 0, 1} // 0 瀏海、1 長髮、2 包頭、3 鴨舌帽
-	pantsCols  = []color.RGBA{rgb(0x33, 0x3A, 0x55), rgb(0x40, 0x34, 0x2C), rgb(0x2E, 0x2E, 0x32), rgb(0x5A, 0x6A, 0x7A)}
-)
-
-func pick[T any](list []T, id int64, salt uint64) T {
-	h := (uint64(id)+salt)*2654435761 + salt*40503
-	return list[int((h>>7)%uint64(len(list)))]
-}
-
-func drawCustomer(c canvas, a *actor, oy, t float64) {
-	feet := oy + a.y
-	dx := a.tx - a.x
-	walking := math.Hypot(dx, a.ty-a.y) > 0.5
-	ph := 0.0
-	if walking {
-		ph = math.Sin(t*12 + float64(a.id))
-	}
-	bob := math.Abs(ph) * 1.2
-	if !walking {
-		bob = math.Sin(t*2+float64(a.id)) * 0.4 // 站著時輕微呼吸
-	}
-	dir := 0.0
-	if walking && math.Abs(dx) > 0.5 {
-		dir = math.Copysign(1, dx)
-	}
-	skin := pick(skinTones, a.id, 3)
-	hair := pick(hairColors, a.id, 5)
-	pants := pick(pantsCols, a.id, 7)
-	style := pick(hairStyles, a.id, 11)
-	shoe := rgb(0x2A, 0x22, 0x20)
-
-	c.ellipse(a.x, feet, 7.5, 2.2, withAlpha(rgb(0, 0, 0), 0.18))
-	// 腿（走路時交替抬起）
-	l1, l2 := math.Max(0, ph)*2, math.Max(0, -ph)*2
-	c.rect(a.x-4.5, feet-9-bob, 3.5, 9-l1, pants)
-	c.rect(a.x+1, feet-9-bob, 3.5, 9-l2, pants)
-	c.rect(a.x-5, feet-1.5-l1, 4.5, 1.5, shoe)
-	c.rect(a.x+0.5, feet-1.5-l2, 4.5, 1.5, shoe)
-	// 手臂
-	swing := ph * 2.5
-	sleeve := darken(a.shirt, 0.15)
-	by := feet - bob
-	c.line(a.x-6, by-19, a.x-8-swing*0.4, by-11+math.Abs(swing)*0.2, 3, sleeve)
-	c.line(a.x+6, by-19, a.x+8+swing*0.4, by-11+math.Abs(swing)*0.2, 3, sleeve)
-	// 身體
-	c.roundRect(a.x-7, by-22, 14, 14, 3.5, a.shirt)
-	c.rect(a.x-7, by-11, 14, 2, darken(a.shirt, 0.12))
-	c.poly(lighten(a.shirt, 0.25), a.x-2.5, by-22, a.x+2.5, by-22, a.x, by-19.5)
-	// 頭與髮型
-	hx, hy := a.x, by-27
-	if style == 1 { // 長髮：先畫在頭後面
-		c.roundRect(hx-7, hy-4, 14, 12, 4, hair)
-	}
-	c.circle(hx, hy-1, 6.4, hair)
-	c.circle(hx+dir*0.6, hy+0.6, 5.6, skin)
-	switch style {
-	case 0, 1: // 瀏海
-		c.fillRound(hx-6, hy-6.5, 12, 4, [4]float64{3.5, 3.5, 1, 1}, hair)
-	case 2: // 包頭
-		c.circle(hx, hy-7.5, 2.8, hair)
-		c.fillRound(hx-6, hy-6.5, 12, 3.5, [4]float64{3.5, 3.5, 1, 1}, hair)
-	case 3: // 鴨舌帽
-		capCol := pick(shirtColors, a.id, 13)
-		c.fillRound(hx-6.2, hy-7.5, 12.4, 5.5, [4]float64{4, 4, 0, 0}, capCol)
-		c.rect(hx-1+dir*2-3, hy-2.5, 9, 1.6, darken(capCol, 0.25))
-	}
-	ex := hx + dir*1.4
-	c.circle(ex-2.1, hy+0.8, 0.8, rgb(0x2A, 0x1C, 0x14))
-	c.circle(ex+2.1, hy+0.8, 0.8, rgb(0x2A, 0x1C, 0x14))
-	// 拿著外帶杯
-	if a.cup {
-		side := 1.0
-		if dir < 0 {
-			side = -1
-		}
-		drawCup(c, a.x+side*9, by-8, 9, drinkColors[a.drink], false)
-	}
-	// 沒位子而離開的客人：紅色對話框
-	if a.kind == aLost && !walking {
-		c.roundRect(a.x-7, feet-49, 14, 13, 4, colRed)
-		c.poly(colRed, a.x-2, feet-36.5, a.x+2, feet-36.5, a.x, feet-33)
-		c.textMid(a.x, feet-49, 13, "!", 11, colCream, alignCenter)
 	}
 }

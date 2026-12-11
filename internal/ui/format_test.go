@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/hajimehoshi/ebiten/v2"
+
 	"tinytakeout/assets"
 )
 
@@ -99,6 +101,64 @@ func TestBaristaAtlas(t *testing.T) {
 					t.Errorf("缺少或尺寸不對：%s %v", baristaFrameName(k, work, f), r)
 				}
 			}
+		}
+	}
+}
+
+func TestCustomerAtlas(t *testing.T) {
+	rects, scale, err := parseAtlas(assets.CustomerJSON)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if scale != 2 {
+		t.Errorf("圖集每單位應為 2 px，得 %v", scale)
+	}
+	for l := range customerLooks {
+		for _, walk := range []bool{false, true} {
+			n := customerStandFrames
+			if walk {
+				n = customerWalkFrames
+			}
+			for f := range n {
+				if r, ok := rects[customerFrameName(l, walk, f)]; !ok || r.Dx() < 44 || r.Dy() < 80 {
+					t.Errorf("缺少或尺寸不對：%s %v", customerFrameName(l, walk, f), r)
+				}
+			}
+		}
+	}
+	if _, ok := rects[customerFrameName(customerLooks, false, 0)]; ok {
+		t.Errorf("圖集造型比 customerLooks（%d）多，兩邊要一致", customerLooks)
+	}
+}
+
+func TestCustomerPose(t *testing.T) {
+	for _, walking := range []bool{false, true} {
+		n := customerStandFrames
+		if walking {
+			n = customerWalkFrames
+		}
+		for _, tt := range []float64{0, 0.37, 5.2, 1234.5} {
+			for _, id := range []int64{0, 7, 99999} {
+				if f, _ := customerPose(walking, id, tt); f < 0 || f >= n {
+					t.Fatalf("walking=%v id=%d t=%v 格數 %d 超出 0..%d", walking, id, tt, f, n-1)
+				}
+			}
+		}
+	}
+	if l := customerLook(-5); l < 0 || l >= customerLooks {
+		t.Errorf("負 id 的造型 %d 超出範圍", l)
+	}
+}
+
+// TestDrawCustomerAllPoses 走過每種造型的站立與走路每一格，確保取格不會越界（曾因走路格數用在站立陣列而 panic）。
+func TestDrawCustomerAllPoses(t *testing.T) {
+	c := canvas{dst: ebiten.NewImage(64, 64), k: 1}
+	for id := int64(0); id < 64; id++ {
+		for step := range 40 {
+			tt := float64(step) * 0.05
+			drawCustomer(c, &actor{id: id, x: 20, y: 50, tx: 20, ty: 50}, 0, tt)               // 站著
+			drawCustomer(c, &actor{id: id, x: 20, y: 50, tx: 60, ty: 50, cup: true}, 0, tt)    // 往右走
+			drawCustomer(c, &actor{id: id, x: 20, y: 50, tx: -20, ty: 50, kind: aLost}, 0, tt) // 往左走
 		}
 	}
 }
