@@ -32,6 +32,7 @@ const (
 	aLeave
 	aLost
 	aLostLeave
+	aVIP // 店門口等待接單的 VIP
 )
 
 type actor struct {
@@ -42,6 +43,7 @@ type actor struct {
 	drink  sim.DrinkID
 	cup    bool
 	wait   float64
+	vip    bool
 }
 
 type floatText struct {
@@ -58,6 +60,7 @@ type scene struct {
 	budget   float64 // 每秒最多 4 個收款飄字
 	tipX     float64
 	tipBorn  float64
+	vipBorn  float64
 	time     float64
 	rushFlag bool
 
@@ -97,12 +100,19 @@ func (sc *scene) handle(evs []sim.Event, s *sim.State) {
 		case sim.EvCustomerLost:
 			a := sc.spawn(e.CustomerID, W+16, queueY, aLost, e.Drink)
 			a.tx = W - 24
+		case sim.EvVIPSpawned:
+			a := sc.spawn(e.CustomerID, W+16, queueY, aVIP, e.Drink)
+			a.tx, a.vip = vipX, true
+			sc.vipBorn = sc.time + math.Abs(W+16-vipX)/walkSpeed // 走到門口後泡泡才彈出
 		case sim.EvOrderServed:
 			if a, ok := sc.actors[e.CustomerID]; ok {
 				a.cup, a.kind = true, aLeave
 				a.tx, a.ty = -24, queueY+4
 			}
-			if sc.budget >= 1 {
+			if e.VIP {
+				sc.floats = append(sc.floats, floatText{x: stationX(e.BaristaIdx) + 22, y: counterTop - 30,
+					s: "VIP +" + Money(e.Amount), col: lighten(colGold, 0.35)})
+			} else if sc.budget >= 1 {
 				sc.budget--
 				sc.floats = append(sc.floats, floatText{x: stationX(e.BaristaIdx) + 22, y: counterTop - 22,
 					s: "+" + Money(e.Amount), col: colGold})
@@ -131,7 +141,7 @@ func (sc *scene) update(dt float64, s *sim.State) {
 		if !ok {
 			a = sc.spawn(q.CustomerID, W+16, queueY, aQueue, q.Drink)
 		}
-		a.kind, a.tx, a.ty = aQueue, queueX(j), queueY
+		a.kind, a.tx, a.ty, a.vip = aQueue, queueX(j), queueY, q.VIP
 	}
 	for i, b := range s.BaristaViews() {
 		if !b.Busy {
@@ -142,12 +152,17 @@ func (sc *scene) update(dt float64, s *sim.State) {
 		if !ok {
 			a = sc.spawn(b.CustomerID, queueX(0), queueY, aCounter, b.Drink)
 		}
-		a.kind, a.tx, a.ty = aCounter, stationX(i), counterSpotY
+		a.kind, a.tx, a.ty, a.vip = aCounter, stationX(i), counterSpotY, b.VIP
 	}
+	vip, hasVIP := s.CurrentVIP()
 	for id, a := range sc.actors {
 		if (a.kind == aQueue || a.kind == aCounter) && !present[id] {
 			a.kind, a.cup = aLeave, true
 			a.tx, a.ty = -24, queueY+4
+		}
+		// 沒接的 VIP（逾時或離線清掉）從門口離開
+		if a.kind == aVIP && !present[id] && (!hasVIP || vip.ID != id) {
+			a.kind, a.tx = aLostLeave, W+30
 		}
 		// 移動
 		dx, dy := a.tx-a.x, a.ty-a.y
@@ -230,6 +245,7 @@ func (sc *scene) draw(c canvas, s *sim.State, oy float64) {
 	for _, a := range ids {
 		drawCustomer(c, a, oy, t)
 	}
+	sc.drawVIPOffer(c, s, oy)
 
 	// 休息中店面變暗；尖峰時加一層淡淡的暖色
 	if !s.Open() {

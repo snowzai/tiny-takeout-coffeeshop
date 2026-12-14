@@ -181,6 +181,7 @@ func New(o Options) (*Game, error) {
 		logf("讀檔失敗：%v", o.LoadErr)
 	case o.State != nil:
 		g.s = o.State
+		g.s.SetToday(localDay(now)) // 離線結算前先設日期，推薦加成才算得對
 		rep := g.s.ApplyElapsed(now.Sub(time.UnixMilli(g.s.LastSavedUnixMs)), sim.ElapsedOffline)
 		if rep.ShouldReport() {
 			g.showReport(rep)
@@ -257,6 +258,7 @@ func (g *Game) Update() error {
 
 	g.ticks++
 	now := time.Now()
+	g.s.SetToday(localDay(now)) // 今日推薦以本機日期判斷是否還有效
 	if !g.started {
 		g.started = true
 		g.last = now

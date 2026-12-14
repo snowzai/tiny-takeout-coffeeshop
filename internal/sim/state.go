@@ -20,6 +20,10 @@ var (
 	ErrTipExpired        = errors.New("小費已過期")
 	ErrUnknownUpgrade    = errors.New("未知的升級項目")
 	ErrStockFull         = errors.New("倉庫已滿")
+	ErrVIPExpired        = errors.New("VIP 已離開")
+	ErrVIPNoStock        = errors.New("原料不夠，接不了這單")
+	ErrFeaturedChosen    = errors.New("今天已經選過推薦")
+	ErrNotCandidate      = errors.New("不是今天的推薦候選")
 )
 
 // State 是一局遊戲的完整狀態。匯出欄位會存檔；runtime 只在記憶體中。
@@ -34,11 +38,14 @@ type State struct {
 	QueueLv        int     `json:"queueLv"`
 	WarehouseLv    int     `json:"warehouseLv"`
 	// Stock 是各原料庫存（份），順序同 Ingredient；離線結算會留下小數。
-	Stock           [NumIngredients]float64 `json:"stock"`
-	Stats           Stats                   `json:"stats"`
-	Settings        Settings                `json:"settings"`
-	CreatedUnixMs   int64                   `json:"createdUnixMs"`
-	LastSavedUnixMs int64                   `json:"lastSavedUnixMs"`
+	Stock [NumIngredients]float64 `json:"stock"`
+	// Featured 是今日推薦飲品，FeaturedDay 是選它的本機日期（"2006-01-02"）；只在同一天生效。
+	Featured        DrinkID  `json:"featured"`
+	FeaturedDay     string   `json:"featuredDay"`
+	Stats           Stats    `json:"stats"`
+	Settings        Settings `json:"settings"`
+	CreatedUnixMs   int64    `json:"createdUnixMs"`
+	LastSavedUnixMs int64    `json:"lastSavedUnixMs"`
 
 	rt runtimeState
 }
@@ -51,6 +58,8 @@ type Stats struct {
 	TipsCollected   float64 `json:"tipsCollected"`
 	OfflineEarned   float64 `json:"offlineEarned"`
 	RestockSpent    float64 `json:"restockSpent"`
+	VIPServed       int64   `json:"vipServed"`
+	VIPEarned       float64 `json:"vipEarned"`
 	PlaySeconds     float64 `json:"playSeconds"`
 }
 
@@ -105,6 +114,15 @@ func (s *State) Normalize() {
 	if math.IsNaN(s.Stats.RestockSpent) || s.Stats.RestockSpent < 0 {
 		s.Stats.RestockSpent = 0
 	}
+	if math.IsNaN(s.Stats.VIPEarned) || s.Stats.VIPEarned < 0 {
+		s.Stats.VIPEarned = 0
+	}
+	if s.Stats.VIPServed < 0 {
+		s.Stats.VIPServed = 0
+	}
+	if s.Featured < 0 || int(s.Featured) >= len(Drinks) || len(s.FeaturedDay) > 10 {
+		s.Featured, s.FeaturedDay = 0, ""
+	}
 	switch s.Settings.Scale {
 	case 1, 1.5, 2:
 	default:
@@ -126,8 +144,10 @@ func (s *State) QueueCap() int { return BaseQueueCap + s.QueueLv }
 // ---- runtime（不存檔） ----
 
 type customer struct {
-	id    int64
-	drink DrinkID
+	id     int64
+	drink  DrinkID
+	vip    bool
+	reward float64 // VIP 報酬（取代一般售價）
 }
 
 type barista struct {
@@ -147,6 +167,9 @@ type runtimeState struct {
 	tipTimer    float64
 	rushRemain  float64
 	rushTimer   float64
+	vip         *VIPOffer
+	vipTimer    float64
+	today       string // 本機日期，由 UI 設定
 }
 
 // Tip 是畫面上的小費泡泡。
@@ -159,6 +182,7 @@ type Tip struct {
 type QueueView struct {
 	CustomerID int64
 	Drink      DrinkID
+	VIP        bool
 }
 
 type BaristaView struct {
@@ -166,6 +190,7 @@ type BaristaView struct {
 	CustomerID int64
 	Drink      DrinkID
 	Progress   float64 // 0..1
+	VIP        bool
 }
 
 func uniform(rng *rand.Rand, lo, hi float64) float64 { return lo + rng.Float64()*(hi-lo) }
@@ -177,6 +202,7 @@ func (s *State) ensureRuntime(rng *rand.Rand) {
 		s.rt.nextArrival = s.sampleArrival(rng)
 		s.rt.tipTimer = uniform(rng, TipGapMin, TipGapMax)
 		s.rt.rushTimer = uniform(rng, RushGapMin, RushGapMax)
+		s.rt.vipTimer = uniform(rng, VIPGapMin, VIPGapMax)
 	}
 	for len(s.rt.baristas) < s.Baristas() {
 		s.rt.baristas = append(s.rt.baristas, barista{})
@@ -187,7 +213,7 @@ func (s *State) ensureRuntime(rng *rand.Rand) {
 func (s *State) Queue() []QueueView {
 	out := make([]QueueView, len(s.rt.queue))
 	for i, c := range s.rt.queue {
-		out[i] = QueueView{c.id, c.drink}
+		out[i] = QueueView{c.id, c.drink, c.vip}
 	}
 	return out
 }
@@ -201,7 +227,7 @@ func (s *State) BaristaViews() []BaristaView {
 		}
 		b := s.rt.baristas[i]
 		if b.busy && b.total > 0 {
-			out[i] = BaristaView{true, b.cust.id, b.cust.drink, 1 - b.remain/b.total}
+			out[i] = BaristaView{true, b.cust.id, b.cust.drink, 1 - b.remain/b.total, b.cust.vip}
 		}
 	}
 	return out

@@ -228,6 +228,10 @@ func drawCustomer(c canvas, a *actor, oy, t float64) {
 		}
 		drawCup(c, a.x+side*9, feet-bob-8, 9, drinkColors[a.drink], false)
 	}
+	// VIP 頭上一顆星（等待接單時改畫泡泡，見 drawVIPOffer）
+	if a.vip && a.kind != aVIP {
+		drawStar(c, a.x, feet-bob-46, 4.5, colGold)
+	}
 	// 沒位子而離開的客人：紅色對話框
 	if a.kind == aLost && !walking {
 		c.roundRect(a.x-7, feet-49, 14, 13, 4, colRed)

@@ -106,6 +106,15 @@ const (
 	RushDuration = 60.0
 	RushMult     = 2.5
 
+	// VIP 限時訂單與今日推薦（§2B.11）
+	VIPGapMin       = 150.0
+	VIPGapMax       = 300.0
+	VIPLife         = 20.0
+	VIPMult         = 5.0  // 報酬至少是售價 × 定價倍率 × 5
+	VIPSeconds      = 40.0 // 報酬至少是收入率 × 40 秒
+	FeaturedMult    = 1.3
+	FeaturedChoices = 3
+
 	// MaxStep 是 Step 單次可推進的最大秒數，呼叫端需自行切段。
 	MaxStep = 0.1
 )

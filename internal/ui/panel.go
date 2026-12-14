@@ -96,6 +96,9 @@ func (g *Game) anyAffordable() (upgrade, menu bool) {
 	if n := g.s.DrinksUnlocked; n < len(sim.Drinks) && sim.Drinks[n].Unlock <= g.s.Money {
 		menu = true
 	}
+	if g.s.NeedFeatured() {
+		menu = true
+	}
 	return
 }
 
@@ -104,7 +107,7 @@ func (g *Game) rowCount() int {
 	case tabUpgrade:
 		return len(sim.Upgrades)
 	case tabMenu:
-		return len(sim.Drinks)
+		return len(sim.Drinks) + 1 // 第一列是今日推薦
 	}
 	return 0
 }
@@ -222,6 +225,7 @@ func (g *Game) drawList(c canvas) {
 			g.drawUpgradeRow(lc, i, id)
 		}
 	case tabMenu:
+		g.drawFeaturedRow(lc)
 		for i := range sim.Drinks {
 			g.drawDrinkRow(lc, i)
 		}
@@ -288,8 +292,9 @@ func (g *Game) drawUpgradeRow(c canvas, i int, id sim.UpgradeID) {
 	c.buttonFill(b, label, 11, err == nil, err == nil, fill)
 }
 
+// drawDrinkRow 畫第 i 種飲品（菜單分頁第 i+1 列，第 0 列是今日推薦）。
 func (g *Game) drawDrinkRow(c canvas, i int) {
-	y := g.rowFrame(c, i)
+	y := g.rowFrame(c, i+1)
 	d := sim.Drinks[i]
 	unlocked := i < g.s.DrinksUnlocked
 	c.roundRect(8, y+8, 28, 28, 6, colPanel2)
@@ -299,7 +304,14 @@ func (g *Game) drawDrinkRow(c canvas, i int) {
 		nameCol = colDim
 	}
 	c.text(44, y+6, d.Name, 12, nameCol, alignLeft)
-	c.text(44, y+24, fmt.Sprintf("售價 $%s · 製作 %g 秒", Money(d.Price), d.Prep), 10, colDim, alignLeft)
+	price := "售價 $" + Money(d.Price)
+	if g.s.FeaturedActive() && g.s.Featured == sim.DrinkID(i) {
+		tx := 44 + float64(len([]rune(d.Name)))*12 + 6
+		c.roundRect(tx, y+7, 30, 14, 7, colGold)
+		c.textMid(tx+15, y+7, 14, "推薦", 9, colBG, alignCenter)
+		price = "售價 $" + RateText(g.s.DrinkPrice(sim.DrinkID(i))) + "（+30%）"
+	}
+	c.text(44, y+24, fmt.Sprintf("%s · 製作 %g 秒", price, d.Prep), 10, colDim, alignLeft)
 	b := rowButton(y)
 	switch {
 	case unlocked:
@@ -321,6 +333,7 @@ func (g *Game) drawStats(c canvas) {
 		{"服務客人", Money(float64(st.CustomersServed)) + " 位"},
 		{"流失客人", Money(float64(st.CustomersLost)) + " 位"},
 		{"累計小費", "$" + Money(st.TipsCollected)},
+		{"VIP 訂單", fmt.Sprintf("%s 單 · $%s", Money(float64(st.VIPServed)), Money(st.VIPEarned))},
 		{"離線收益", "$" + Money(st.OfflineEarned)},
 		{"進貨支出", "$" + Money(st.RestockSpent)},
 		{"遊玩時間", DurationText(time.Duration(st.PlaySeconds * float64(time.Second)))},
@@ -328,12 +341,12 @@ func (g *Game) drawStats(c canvas) {
 	r := g.s.Rate()
 	lines = append(lines, [2]string{"來客 / 產能", fmt.Sprintf("%.2f / %.2f 杯每秒", r.Lambda, r.Mu)})
 	for i, ln := range lines {
-		y := listY + 4 + float64(i)*21
+		y := listY + 3 + float64(i)*19
 		if i%2 == 0 {
-			c.roundRect(8, y-2, W-16, 20, 4, withAlpha(colPanel, 0.7))
+			c.roundRect(8, y-1, W-16, 18, 4, withAlpha(colPanel, 0.7))
 		}
-		c.textMid(16, y-2, 20, ln[0], 11, colDim, alignLeft)
-		c.textMid(W-16, y-2, 20, ln[1], 11, colCream, alignRight)
+		c.textMid(16, y-1, 18, ln[0], 11, colDim, alignLeft)
+		c.textMid(W-16, y-1, 18, ln[1], 11, colCream, alignRight)
 	}
 }
 
@@ -399,7 +412,9 @@ func (g *Game) drawMini(c canvas) {
 	case g.stock.low:
 		c.text(W-10, 32, "缺料", 10, rgb(0xF0, 0x9A, 0x50), alignRight)
 	default:
-		if _, rush := g.s.Rush(); rush {
+		if _, vip := g.s.CurrentVIP(); vip {
+			c.text(W-10, 32, "VIP", 10, colGold, alignRight)
+		} else if _, rush := g.s.Rush(); rush {
 			c.text(W-10, 32, "尖峰", 10, colRed, alignRight)
 		}
 	}
@@ -529,6 +544,9 @@ func (g *Game) click(x, y float64) {
 			g.jumpToSuggestion()
 		}
 	case y >= sceneY && y < sceneY+sceneH:
+		if g.clickVIP(x, y) {
+			return
+		}
 		if tip, ok := g.s.CurrentTip(); ok && g.sc.tipRect(sceneY).has(x, y) {
 			if v, err := g.s.CollectTip(tip.ID); err == nil {
 				sr := g.sc.tipRect(sceneY)
@@ -582,12 +600,13 @@ func (g *Game) clickList(x, y float64) {
 			g.restock()
 		}
 	case tabMenu:
+		g.clickFeatured(x, y)
 		for i := range sim.Drinks {
-			if b := rowButton(rowY(i) - g.scroll); b.has(x, y) {
+			if b := rowButton(rowY(i+1) - g.scroll); b.has(x, y) {
 				// 失敗時按鈕本來就顯示為停用或「已上架」，不另外提示。
 				if err := g.s.UnlockDrink(sim.DrinkID(i)); err == nil {
 					g.markDirty()
-					g.celebrate(b, i)
+					g.celebrate(b, i+1)
 				}
 			}
 		}

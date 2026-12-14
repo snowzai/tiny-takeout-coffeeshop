@@ -56,7 +56,7 @@ type RateInfo struct {
 
 // Rate 計算穩態解析收入率（docs/SRS.md §2B.4）。
 func (s *State) Rate() RateInfo {
-	ep, et := MenuAverages(s.DrinksUnlocked)
+	ep, et := s.menuAverages() // 含今日推薦加成
 	lam := Lambda(s.MarketingLv)
 	mu := float64(s.Baristas()) * Speed(s.MachineLv) / et
 	r := RateInfo{Lambda: lam, Mu: mu, PerSecond: math.Min(lam, mu) * ep * PriceMult(s.PricingLv)}
@@ -307,8 +307,9 @@ func (s *State) ApplyElapsed(d time.Duration, mode ElapsedMode) ElapsedReport {
 	r.RanOut = open < sec-1e-6
 	if mode == ElapsedOffline {
 		s.Stats.OfflineEarned += r.Gain
-		// 離線回來：清掉泡泡、尖峰重新計時。
+		// 離線回來：清掉泡泡與未接的 VIP、尖峰重新計時。
 		s.rt.tip = nil
+		s.rt.vip = nil
 		s.rt.rushRemain = 0
 		if s.rt.ready {
 			s.rt.rushTimer = (RushGapMin + RushGapMax) / 2
@@ -340,5 +341,13 @@ func (s *State) advanceTimers(sec float64) {
 		}
 	} else {
 		s.rt.rushTimer -= sec
+	}
+	if s.rt.vip != nil {
+		s.rt.vip.Remain -= sec
+		if s.rt.vip.Remain <= 0 {
+			s.rt.vip = nil
+		}
+	} else if s.Open() {
+		s.rt.vipTimer -= sec
 	}
 }

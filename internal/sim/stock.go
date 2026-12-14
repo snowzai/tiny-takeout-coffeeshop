@@ -228,7 +228,7 @@ func (s *State) runAnalytic(sec, eff float64, commit bool) (gain, cups, open flo
 				continue
 			}
 			n++
-			sumP += Drinks[d].Price
+			sumP += s.DrinkPrice(DrinkID(d)) // 含今日推薦加成
 			sumT += Drinks[d].Prep
 			for i, need := range Recipes[d] {
 				use[i] += float64(need)

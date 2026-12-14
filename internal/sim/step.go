@@ -17,6 +17,8 @@ const (
 	EvTipExpired
 	EvRushStarted
 	EvRushEnded
+	EvVIPSpawned // CustomerID = VIP 的 ID，Amount = 報酬
+	EvVIPExpired
 )
 
 // Event 是一筆模擬事件。
@@ -27,6 +29,7 @@ type Event struct {
 	Drink      DrinkID
 	TipID      int64
 	Amount     float64
+	VIP        bool
 }
 
 func (s *State) lambdaEff() float64 {
@@ -119,11 +122,16 @@ func (s *State) Step(dt float64, rng *rand.Rand) []Event {
 				break
 			}
 			t -= b.remain
-			amount := Drinks[b.cust.drink].Price * pm
+			amount := s.DrinkPrice(b.cust.drink) * pm
+			if b.cust.vip {
+				amount = b.cust.reward
+				s.Stats.VIPServed++
+				s.Stats.VIPEarned += amount
+			}
 			s.Money += amount
 			s.Stats.TotalEarned += amount
 			s.Stats.CustomersServed++
-			ev = append(ev, Event{Kind: EvOrderServed, CustomerID: b.cust.id, BaristaIdx: i, Drink: b.cust.drink, Amount: amount})
+			ev = append(ev, Event{Kind: EvOrderServed, CustomerID: b.cust.id, BaristaIdx: i, Drink: b.cust.drink, Amount: amount, VIP: b.cust.vip})
 			if s.rt.tip == nil && s.rt.tipTimer <= 0 {
 				s.rt.nextID++
 				s.rt.tip = &Tip{ID: s.rt.nextID, Remain: TipLife}
@@ -144,6 +152,9 @@ func (s *State) Step(dt float64, rng *rand.Rand) []Event {
 	} else {
 		s.rt.tipTimer -= dt
 	}
+
+	// 5. VIP 限時訂單
+	ev = append(ev, s.stepVIP(dt, rng)...)
 
 	s.Stats.PlaySeconds += dt
 	return ev
