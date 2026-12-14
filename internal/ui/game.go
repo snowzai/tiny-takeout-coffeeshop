@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"math/rand/v2"
+	"runtime"
 	"sync"
 	"time"
 
@@ -591,7 +592,7 @@ func (g *Game) handleInput() {
 	}
 
 	if _, wy := ebiten.Wheel(); wy != 0 && g.canScroll() {
-		g.scrollBy(-wy * 22)
+		g.scrollBy(wheelDelta(wy, runtime.GOOS == "js"))
 	}
 	if inpututil.IsKeyJustPressed(ebiten.KeyEscape) {
 		switch {
@@ -727,4 +728,15 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		c.roundRect(8, y, W-16, 18, 9, withAlpha(rgb(0x20, 0x10, 0x0A), 0.92*a))
 		c.textMid(W/2, y, 18, g.toast, 11, withAlpha(colGold, a), alignCenter)
 	}
+}
+
+// wheelDelta 把滑鼠滾輪的量換成清單要捲動的邏輯像素。
+// 桌面版每格回報 1；網頁版 Ebitengine 直接傳瀏覽器的 deltaY 像素（Chrome 每格約 100），
+// 若一樣乘 22，一格就捲過頭，中間的列（例如裝飾分頁的「彩旗」）永遠看不到。
+// 網頁版每格約捲一列，且單次最多捲一列，避免跳過任何一列。
+func wheelDelta(wy float64, pixels bool) float64 {
+	if !pixels {
+		return -wy * 22
+	}
+	return clampF(-wy*0.44, -rowH, rowH)
 }
