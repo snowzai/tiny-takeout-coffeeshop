@@ -12,7 +12,13 @@ import (
 // ---- 今日推薦 ----
 
 // SetToday 設定本機日期（"2006-01-02"），由 UI 每個 tick 呼叫；空字串表示未知，推薦不生效。
-func (s *State) SetToday(day string) { s.rt.today = day }
+// 換日時抽新的每日任務。
+func (s *State) SetToday(day string) {
+	s.rt.today = day
+	if day != "" && s.QuestDay != day {
+		s.rollQuests(day)
+	}
+}
 
 // FeaturedActive 表示今日推薦是否生效（選的是今天，且飲品已上架）。
 func (s *State) FeaturedActive() bool {
@@ -108,6 +114,7 @@ func (s *State) AcceptVIP(id int64) error {
 		return ErrVIPNoStock
 	}
 	s.reserve(v.Drink)
+	s.questAdd(QuestVIP, 1)
 	c := customer{id: v.ID, drink: v.Drink, vip: true, reward: v.Reward}
 	s.rt.queue = append([]customer{c}, s.rt.queue...)
 	s.rt.vip = nil

@@ -14,7 +14,8 @@ const (
 	tabUpgrade    = 0
 	tabMenu       = 1
 	tabStock      = 2
-	tabStats      = 3
+	tabQuest      = 3
+	tabStats      = 4
 )
 
 var (
@@ -23,7 +24,7 @@ var (
 	rClose     = rectF{292, 2, 24, 20}
 	rChip      = rectF{212, statusY + 6, 102, 20}
 	rSettings  = rectF{262, bottomY + 3, 52, 18}
-	tabNames   = []string{"升級", "菜單", "庫存", "統計"}
+	tabNames   = []string{"升級", "菜單", "庫存", "任務", "統計"}
 	qtyOptions = []sim.BuyQty{sim.BuyOne, sim.BuyTen, sim.BuyMax}
 	qtyNames   = []string{"×1", "×10", "Max"}
 )
@@ -108,6 +109,8 @@ func (g *Game) rowCount() int {
 		return len(sim.Upgrades)
 	case tabMenu:
 		return len(sim.Drinks) + 1 // 第一列是今日推薦
+	case tabQuest:
+		return len(g.s.Quests) + 1 // 最後一列是全完成加成
 	}
 	return 0
 }
@@ -167,7 +170,12 @@ func (g *Game) drawStatus(c canvas) {
 	drawCoin(c, 15, statusY+16, 7+pulse*1.5)
 	c.textMid(27, statusY, 32, Money(g.s.Money), 16, mix(colGold, colCream, pulse*0.6), alignLeft)
 	r := g.s.Rate()
-	c.textMid(150, statusY, 32, "+"+RateText(r.PerSecond)+"/s", 11, colCream, alignLeft)
+	if remain, boost := g.s.Boost(); boost {
+		c.textMid(150, statusY-6, 32, "+"+RateText(r.PerSecond)+"/s", 11, colGold, alignLeft)
+		c.textMid(150, statusY+7, 32, "×2 "+ClockText(remain), 9, lighten(colGold, 0.25), alignLeft)
+	} else {
+		c.textMid(150, statusY, 32, "+"+RateText(r.PerSecond)+"/s", 11, colCream, alignLeft)
+	}
 	label, col := "全部升級完成", colGreenDk
 	switch {
 	case !g.stock.open:
@@ -188,8 +196,8 @@ func (g *Game) drawStatus(c canvas) {
 
 func (g *Game) drawTabs(c canvas) {
 	up, menu := g.anyAffordable()
-	dots := []bool{up, menu, !g.stock.open || g.stock.low, false}
-	dotCols := []color.RGBA{colGreen, colGreen, colRed, colGreen}
+	dots := []bool{up, menu, !g.stock.open || g.stock.low, g.s.QuestClaimable() > 0, false}
+	dotCols := []color.RGBA{colGreen, colGreen, colRed, colGold, colGreen}
 	for i, name := range tabNames {
 		r := tabRect(i)
 		bg, fg := colPanel, colDim
@@ -231,6 +239,8 @@ func (g *Game) drawList(c canvas) {
 		}
 	case tabStock:
 		g.drawStock(lc)
+	case tabQuest:
+		g.drawQuests(lc)
 	case tabStats:
 		g.drawStats(lc)
 	}
@@ -334,6 +344,7 @@ func (g *Game) drawStats(c canvas) {
 		{"流失客人", Money(float64(st.CustomersLost)) + " 位"},
 		{"累計小費", "$" + Money(st.TipsCollected)},
 		{"VIP 訂單", fmt.Sprintf("%s 單 · $%s", Money(float64(st.VIPServed)), Money(st.VIPEarned))},
+		{"完成任務", Money(float64(st.QuestsDone)) + " 個"},
 		{"離線收益", "$" + Money(st.OfflineEarned)},
 		{"進貨支出", "$" + Money(st.RestockSpent)},
 		{"遊玩時間", DurationText(time.Duration(st.PlaySeconds * float64(time.Second)))},
@@ -341,12 +352,12 @@ func (g *Game) drawStats(c canvas) {
 	r := g.s.Rate()
 	lines = append(lines, [2]string{"來客 / 產能", fmt.Sprintf("%.2f / %.2f 杯每秒", r.Lambda, r.Mu)})
 	for i, ln := range lines {
-		y := listY + 3 + float64(i)*19
+		y := listY + 3 + float64(i)*17
 		if i%2 == 0 {
-			c.roundRect(8, y-1, W-16, 18, 4, withAlpha(colPanel, 0.7))
+			c.roundRect(8, y-1, W-16, 16, 4, withAlpha(colPanel, 0.7))
 		}
-		c.textMid(16, y-1, 18, ln[0], 11, colDim, alignLeft)
-		c.textMid(W-16, y-1, 18, ln[1], 11, colCream, alignRight)
+		c.textMid(16, y-1, 16, ln[0], 11, colDim, alignLeft)
+		c.textMid(W-16, y-1, 16, ln[1], 11, colCream, alignRight)
 	}
 }
 
@@ -403,7 +414,7 @@ func (g *Game) drawMini(c canvas) {
 	_, tip := g.s.CurrentTip()
 	if tip {
 		c.circle(W-14, 14, 5, colGold)
-	} else if up || menu {
+	} else if up || menu || g.s.QuestClaimable() > 0 {
 		c.circle(W-14, 14, 4, colGreen)
 	}
 	switch {
@@ -416,6 +427,8 @@ func (g *Game) drawMini(c canvas) {
 			c.text(W-10, 32, "VIP", 10, colGold, alignRight)
 		} else if _, rush := g.s.Rush(); rush {
 			c.text(W-10, 32, "尖峰", 10, colRed, alignRight)
+		} else if _, boost := g.s.Boost(); boost {
+			c.text(W-10, 32, "×2", 10, colGold, alignRight)
 		}
 	}
 }
@@ -599,6 +612,8 @@ func (g *Game) clickList(x, y float64) {
 		if rRestock.has(x, y) {
 			g.restock()
 		}
+	case tabQuest:
+		g.clickQuests(x, y)
 	case tabMenu:
 		g.clickFeatured(x, y)
 		for i := range sim.Drinks {

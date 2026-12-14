@@ -122,7 +122,7 @@ func (s *State) Step(dt float64, rng *rand.Rand) []Event {
 				break
 			}
 			t -= b.remain
-			amount := s.DrinkPrice(b.cust.drink) * pm
+			amount := s.DrinkPrice(b.cust.drink) * pm * s.boostMult()
 			if b.cust.vip {
 				amount = b.cust.reward
 				s.Stats.VIPServed++
@@ -131,6 +131,8 @@ func (s *State) Step(dt float64, rng *rand.Rand) []Event {
 			s.Money += amount
 			s.Stats.TotalEarned += amount
 			s.Stats.CustomersServed++
+			s.questAdd(QuestServe, 1)
+			s.questAdd(QuestEarn, amount)
 			ev = append(ev, Event{Kind: EvOrderServed, CustomerID: b.cust.id, BaristaIdx: i, Drink: b.cust.drink, Amount: amount, VIP: b.cust.vip})
 			if s.rt.tip == nil && s.rt.tipTimer <= 0 {
 				s.rt.nextID++
@@ -156,6 +158,7 @@ func (s *State) Step(dt float64, rng *rand.Rand) []Event {
 	// 5. VIP 限時訂單
 	ev = append(ev, s.stepVIP(dt, rng)...)
 
+	s.BoostRemain = math.Max(0, s.BoostRemain-dt)
 	s.Stats.PlaySeconds += dt
 	return ev
 }

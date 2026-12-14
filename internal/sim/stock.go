@@ -164,6 +164,7 @@ func (s *State) Restock() (RestockKind, float64, error) {
 	}
 	s.Money -= cost
 	s.Stats.RestockSpent += cost
+	s.questAdd(QuestRestock, 1)
 	return kind, cost, nil
 }
 

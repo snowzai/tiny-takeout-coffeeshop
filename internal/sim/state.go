@@ -24,6 +24,8 @@ var (
 	ErrVIPNoStock        = errors.New("原料不夠，接不了這單")
 	ErrFeaturedChosen    = errors.New("今天已經選過推薦")
 	ErrNotCandidate      = errors.New("不是今天的推薦候選")
+	ErrQuestNotDone      = errors.New("任務還沒完成")
+	ErrQuestClaimed      = errors.New("已經領過了")
 )
 
 // State 是一局遊戲的完整狀態。匯出欄位會存檔；runtime 只在記憶體中。
@@ -40,8 +42,14 @@ type State struct {
 	// Stock 是各原料庫存（份），順序同 Ingredient；離線結算會留下小數。
 	Stock [NumIngredients]float64 `json:"stock"`
 	// Featured 是今日推薦飲品，FeaturedDay 是選它的本機日期（"2006-01-02"）；只在同一天生效。
-	Featured        DrinkID  `json:"featured"`
-	FeaturedDay     string   `json:"featuredDay"`
+	Featured    DrinkID `json:"featured"`
+	FeaturedDay string  `json:"featuredDay"`
+	// Quests 是 QuestDay 那天的每日任務；QuestBonusClaimed 表示當天的 ×2 加成已領。
+	Quests            []Quest `json:"quests"`
+	QuestDay          string  `json:"questDay"`
+	QuestBonusClaimed bool    `json:"questBonus"`
+	// BoostRemain 是 ×2 加成剩餘秒數（即時、空窗、離線都會倒數）。
+	BoostRemain     float64  `json:"boostRemain"`
 	Stats           Stats    `json:"stats"`
 	Settings        Settings `json:"settings"`
 	CreatedUnixMs   int64    `json:"createdUnixMs"`
@@ -60,6 +68,7 @@ type Stats struct {
 	RestockSpent    float64 `json:"restockSpent"`
 	VIPServed       int64   `json:"vipServed"`
 	VIPEarned       float64 `json:"vipEarned"`
+	QuestsDone      int64   `json:"questsDone"`
 	PlaySeconds     float64 `json:"playSeconds"`
 }
 
@@ -119,6 +128,23 @@ func (s *State) Normalize() {
 	}
 	if s.Stats.VIPServed < 0 {
 		s.Stats.VIPServed = 0
+	}
+	if s.Stats.QuestsDone < 0 {
+		s.Stats.QuestsDone = 0
+	}
+	if math.IsNaN(s.BoostRemain) || s.BoostRemain < 0 {
+		s.BoostRemain = 0
+	}
+	s.BoostRemain = math.Min(s.BoostRemain, BoostSeconds)
+	for _, q := range s.Quests {
+		bad := q.Kind < 0 || q.Kind >= NumQuestKinds || len(s.Quests) > QuestCount
+		for _, v := range []float64{q.Target, q.Progress, q.Reward} {
+			bad = bad || math.IsNaN(v) || math.IsInf(v, 0) || v < 0
+		}
+		if bad { // 壞掉就重抽當天任務
+			s.Quests, s.QuestDay, s.QuestBonusClaimed = nil, "", false
+			break
+		}
 	}
 	if s.Featured < 0 || int(s.Featured) >= len(Drinks) || len(s.FeaturedDay) > 10 {
 		s.Featured, s.FeaturedDay = 0, ""

@@ -83,6 +83,8 @@ type Game struct {
 	moneyPulse float64 // 買東西後金額放大的剩餘秒數
 	glowRow    int     // 剛買下的清單列
 	glowT      float64
+	questDay   string // watchQuests 上次看到的任務日期與達成數
+	questDone  int
 
 	stock stockStatus // 每個 tick 更新的庫存狀態
 
@@ -386,6 +388,7 @@ func (g *Game) tickTimers(dt float64) {
 	}
 	g.fx.update(dt)
 	g.updateStock()
+	g.watchQuests()
 	// 每 2 秒檢查一次縮放比例放不放得進目前螢幕。不在放開滑鼠時立刻檢查：
 	// Ebitengine 會把「目前螢幕」快取約 1 秒，剛拖到另一個螢幕時還讀得到舊螢幕。
 	g.fitT += dt

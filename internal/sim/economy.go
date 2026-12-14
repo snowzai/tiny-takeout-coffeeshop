@@ -59,7 +59,7 @@ func (s *State) Rate() RateInfo {
 	ep, et := s.menuAverages() // 含今日推薦加成
 	lam := Lambda(s.MarketingLv)
 	mu := float64(s.Baristas()) * Speed(s.MachineLv) / et
-	r := RateInfo{Lambda: lam, Mu: mu, PerSecond: math.Min(lam, mu) * ep * PriceMult(s.PricingLv)}
+	r := RateInfo{Lambda: lam, Mu: mu, PerSecond: math.Min(lam, mu) * ep * PriceMult(s.PricingLv) * s.boostMult()}
 	if lam >= mu {
 		r.Bottleneck = BottleneckCapacity
 	}
@@ -223,6 +223,7 @@ func (s *State) Buy(id UpgradeID, qty BuyQty) (Quote, error) {
 	}
 	s.Money -= q.Cost
 	*s.levelPtr(id) += q.Levels
+	s.questAdd(QuestUpgrade, float64(q.Levels))
 	return q, nil
 }
 
@@ -256,6 +257,8 @@ func (s *State) CollectTip(id int64) (float64, error) {
 	s.Money += v
 	s.Stats.TipsCollected += v
 	s.Stats.TotalEarned += v
+	s.questAdd(QuestTip, 1)
+	s.questAdd(QuestEarn, v)
 	return v, nil
 }
 
@@ -301,7 +304,19 @@ func (s *State) ApplyElapsed(d time.Duration, mode ElapsedMode) ElapsedReport {
 		eff = OfflineEfficiency
 	}
 	sec := r.Credited.Seconds()
-	gain, _, open := s.runAnalytic(sec, eff, true)
+	// ×2 加成只作用在前段還在加成內的時間
+	bp := math.Min(s.BoostRemain, sec)
+	var gain, open float64
+	if bp > 0 {
+		g, _, o := s.runAnalytic(bp, eff, true)
+		gain, open = g*BoostMult, o
+	}
+	if sec-bp > 1e-9 {
+		g, _, o := s.runAnalytic(sec-bp, eff, true)
+		gain += g
+		open += o
+	}
+	s.BoostRemain = math.Max(0, s.BoostRemain-sec)
 	r.Gain = gain
 	r.OpenFor = time.Duration(open * float64(time.Second))
 	r.RanOut = open < sec-1e-6

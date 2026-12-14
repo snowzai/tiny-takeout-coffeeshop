@@ -115,6 +115,20 @@ const (
 	FeaturedMult    = 1.3
 	FeaturedChoices = 3
 
+	// 每日任務與全完成 ×2 加成（§2B.12）
+	QuestCount         = 3
+	QuestSeconds       = 600.0 // 服務、賺錢任務的目標 = 10 分鐘的量
+	QuestRewardSeconds = 180.0
+	QuestRewardMin     = 20.0
+	QuestServeMin      = 30.0
+	QuestEarnMin       = 100.0
+	QuestTipTarget     = 3
+	QuestVIPTarget     = 1
+	QuestRestockTarget = 1
+	QuestUpgradeTarget = 5
+	BoostMult          = 2.0
+	BoostSeconds       = 600.0
+
 	// MaxStep 是 Step 單次可推進的最大秒數，呼叫端需自行切段。
 	MaxStep = 0.1
 )
