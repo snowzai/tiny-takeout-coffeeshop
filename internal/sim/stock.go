@@ -211,7 +211,7 @@ func (s *State) runAnalytic(sec, eff float64, commit bool) (gain, cups, open flo
 	stock := s.Stock
 	lam := Lambda(s.MarketingLv)
 	speed := Speed(s.MachineLv)
-	pm := PriceMult(s.PricingLv)
+	pm := s.priceMult()
 	remain := sec
 	for phase := 0; phase <= int(NumIngredients) && remain > 1e-9; phase++ {
 		// 這一段可供應的飲品（連續模型：用到的原料都還有剩就算）

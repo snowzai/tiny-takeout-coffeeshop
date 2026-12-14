@@ -59,7 +59,7 @@ func (s *State) Rate() RateInfo {
 	ep, et := s.menuAverages() // 含今日推薦加成
 	lam := Lambda(s.MarketingLv)
 	mu := float64(s.Baristas()) * Speed(s.MachineLv) / et
-	r := RateInfo{Lambda: lam, Mu: mu, PerSecond: math.Min(lam, mu) * ep * PriceMult(s.PricingLv) * s.boostMult()}
+	r := RateInfo{Lambda: lam, Mu: mu, PerSecond: math.Min(lam, mu) * ep * s.priceMult() * s.boostMult()}
 	if lam >= mu {
 		r.Bottleneck = BottleneckCapacity
 	}

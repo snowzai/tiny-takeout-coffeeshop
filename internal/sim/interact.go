@@ -98,9 +98,9 @@ func (s *State) CurrentVIP() (VIPOffer, bool) {
 	return *s.rt.vip, true
 }
 
-// VIPReward 是指定飲品 d 的 VIP 報酬：max(售價 × 定價倍率 × VIPMult, 收入率 × VIPSeconds)。
+// VIPReward 是指定飲品 d 的 VIP 報酬：max(售價 × 售價倍率 × VIPMult, 收入率 × VIPSeconds)。
 func (s *State) VIPReward(d DrinkID) float64 {
-	return math.Max(s.DrinkPrice(d)*PriceMult(s.PricingLv)*VIPMult, s.Rate().PerSecond*VIPSeconds)
+	return math.Max(s.DrinkPrice(d)*s.priceMult()*VIPMult, s.Rate().PerSecond*VIPSeconds)
 }
 
 // AcceptVIP 接下 VIP 訂單：扣原料，插到隊伍最前面（候位區滿也能插）。

@@ -49,7 +49,9 @@ type State struct {
 	QuestDay          string  `json:"questDay"`
 	QuestBonusClaimed bool    `json:"questBonus"`
 	// BoostRemain 是 ×2 加成剩餘秒數（即時、空窗、離線都會倒數）。
-	BoostRemain     float64  `json:"boostRemain"`
+	BoostRemain float64 `json:"boostRemain"`
+	// DecorOwned 是已買的店面裝飾件數（依 Decors 順序）。
+	DecorOwned      int      `json:"decor"`
 	Stats           Stats    `json:"stats"`
 	Settings        Settings `json:"settings"`
 	CreatedUnixMs   int64    `json:"createdUnixMs"`
@@ -132,6 +134,7 @@ func (s *State) Normalize() {
 	if s.Stats.QuestsDone < 0 {
 		s.Stats.QuestsDone = 0
 	}
+	s.DecorOwned = clamp(s.DecorOwned, 0, len(Decors))
 	if math.IsNaN(s.BoostRemain) || s.BoostRemain < 0 {
 		s.BoostRemain = 0
 	}

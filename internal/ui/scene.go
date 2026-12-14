@@ -65,23 +65,25 @@ type scene struct {
 	rushFlag bool
 
 	// 牆面、層架、地板、櫃台都不會動，畫一次存起來；縮放改變時重畫。
-	bg  *ebiten.Image
-	bgK float64
+	bg      *ebiten.Image
+	bgK     float64
+	bgDecor int // 背景裡畫了幾件裝飾；買新的就重畫
 }
 
-// background 回傳目前縮放下的靜態背景（場景座標 0..W × 0..sceneH）。
-func (sc *scene) background(c canvas) *ebiten.Image {
-	if sc.bg != nil && sc.bgK == c.k {
+// background 回傳目前縮放下的靜態背景（場景座標 0..W × 0..sceneH），含已買的裝飾。
+func (sc *scene) background(c canvas, decor int) *ebiten.Image {
+	if sc.bg != nil && sc.bgK == c.k && sc.bgDecor == decor {
 		return sc.bg
 	}
 	if sc.bg != nil {
 		sc.bg.Deallocate()
 	}
 	sc.bg = ebiten.NewImage(int(math.Ceil(W*c.k)), int(math.Ceil(sceneH*c.k)))
-	sc.bgK = c.k
+	sc.bgK, sc.bgDecor = c.k, decor
 	bc := canvas{dst: sc.bg, k: c.k, f: c.f}
-	drawWall(bc, 0)
+	drawWall(bc, 0, decor > decorChandelier)
 	drawFloorAndCounter(bc, 0)
+	drawDecorBG(bc, 0, decor)
 	return sc.bg
 }
 
@@ -206,7 +208,7 @@ func (sc *scene) draw(c canvas, s *sim.State, oy float64) {
 	_, rush := s.Rush()
 	op := &ebiten.DrawImageOptions{}
 	op.GeoM.Translate(0, oy*c.k)
-	c.dst.DrawImage(sc.background(c), op)
+	c.dst.DrawImage(sc.background(c, s.DecorOwned), op)
 	drawBoard(c, s, oy, t)
 
 	// 咖啡機、咖啡師、進度條
@@ -290,7 +292,8 @@ func (sc *scene) tipRect(oy float64) rectF {
 }
 
 // drawWall 畫後牆：木板、層架、吊燈、後櫃台。
-func drawWall(c canvas, oy float64) {
+// drawWall 畫牆面、吊燈與層架；chandelier 表示吊燈已換成金色吊燈（由 drawDecorBG 畫）。
+func drawWall(c canvas, oy float64, chandelier bool) {
 	c.rect(0, oy, W, backTop, colWall)
 	for i, x := 0, 0.0; x < W; i, x = i+1, x+20 {
 		if i%2 == 1 {
@@ -301,6 +304,9 @@ func drawWall(c canvas, oy float64) {
 	c.rect(0, oy, W, 3, darken(colWall, 0.3))
 	// 吊燈與光暈
 	for _, x := range []float64{60, 260} {
+		if chandelier {
+			break
+		}
 		for i, r := range []float64{30, 22, 14} {
 			c.circle(x, oy+16, r, withAlpha(colGold, 0.025+0.012*float64(i)))
 		}
@@ -380,6 +386,9 @@ func drawBoard(c canvas, s *sim.State, oy, t float64) {
 	}
 	if closed {
 		frame = darken(colRed, 0.25)
+	}
+	if s.DecorOwned > decorNeon && !rush && !closed {
+		drawNeonFrame(c, x, y, w, h, t)
 	}
 	c.roundRect(x, y, w, h, 3, rgb(0x22, 0x18, 0x12))
 	c.roundFrame(x, y, w, h, 3, 1.5, frame)

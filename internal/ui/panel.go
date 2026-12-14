@@ -15,7 +15,8 @@ const (
 	tabMenu       = 1
 	tabStock      = 2
 	tabQuest      = 3
-	tabStats      = 4
+	tabDecor      = 4
+	tabStats      = 5
 )
 
 var (
@@ -24,7 +25,7 @@ var (
 	rClose     = rectF{292, 2, 24, 20}
 	rChip      = rectF{212, statusY + 6, 102, 20}
 	rSettings  = rectF{262, bottomY + 3, 52, 18}
-	tabNames   = []string{"升級", "菜單", "庫存", "任務", "統計"}
+	tabNames   = []string{"升級", "菜單", "庫存", "任務", "裝飾", "統計"}
 	qtyOptions = []sim.BuyQty{sim.BuyOne, sim.BuyTen, sim.BuyMax}
 	qtyNames   = []string{"×1", "×10", "Max"}
 )
@@ -111,6 +112,8 @@ func (g *Game) rowCount() int {
 		return len(sim.Drinks) + 1 // 第一列是今日推薦
 	case tabQuest:
 		return len(g.s.Quests) + 1 // 最後一列是全完成加成
+	case tabDecor:
+		return len(sim.Decors) + 1 // 第一列是總覽
 	}
 	return 0
 }
@@ -196,8 +199,8 @@ func (g *Game) drawStatus(c canvas) {
 
 func (g *Game) drawTabs(c canvas) {
 	up, menu := g.anyAffordable()
-	dots := []bool{up, menu, !g.stock.open || g.stock.low, g.s.QuestClaimable() > 0, false}
-	dotCols := []color.RGBA{colGreen, colGreen, colRed, colGold, colGreen}
+	dots := []bool{up, menu, !g.stock.open || g.stock.low, g.s.QuestClaimable() > 0, g.decorAffordable(), false}
+	dotCols := []color.RGBA{colGreen, colGreen, colRed, colGold, colGreen, colGreen}
 	for i, name := range tabNames {
 		r := tabRect(i)
 		bg, fg := colPanel, colDim
@@ -241,6 +244,8 @@ func (g *Game) drawList(c canvas) {
 		g.drawStock(lc)
 	case tabQuest:
 		g.drawQuests(lc)
+	case tabDecor:
+		g.drawDecorTab(lc)
 	case tabStats:
 		g.drawStats(lc)
 	}
@@ -414,7 +419,7 @@ func (g *Game) drawMini(c canvas) {
 	_, tip := g.s.CurrentTip()
 	if tip {
 		c.circle(W-14, 14, 5, colGold)
-	} else if up || menu || g.s.QuestClaimable() > 0 {
+	} else if up || menu || g.s.QuestClaimable() > 0 || g.decorAffordable() {
 		c.circle(W-14, 14, 4, colGreen)
 	}
 	switch {
@@ -614,6 +619,8 @@ func (g *Game) clickList(x, y float64) {
 		}
 	case tabQuest:
 		g.clickQuests(x, y)
+	case tabDecor:
+		g.clickDecor(x, y)
 	case tabMenu:
 		g.clickFeatured(x, y)
 		for i := range sim.Drinks {

@@ -129,6 +129,9 @@ const (
 	BoostMult          = 2.0
 	BoostSeconds       = 600.0
 
+	// DecorBonus 是每件店面裝飾的收入加成（§2B.13）。
+	DecorBonus = 0.03
+
 	// MaxStep 是 Step 單次可推進的最大秒數，呼叫端需自行切段。
 	MaxStep = 0.1
 )

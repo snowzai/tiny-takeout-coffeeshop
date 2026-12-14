@@ -95,7 +95,7 @@ func (s *State) Step(dt float64, rng *rand.Rand) []Event {
 
 	// 3. 咖啡師接單與製作（同一段時間內做完一杯可以接著做下一杯）
 	speed := Speed(s.MachineLv)
-	pm := PriceMult(s.PricingLv)
+	pm := s.priceMult()
 	for i := range s.rt.baristas {
 		if i >= s.Baristas() {
 			break
