@@ -9,7 +9,7 @@ import (
 )
 
 // 店面裝飾：店面裡的擺設與「裝飾」分頁（docs/SRS.md §2B.13）。
-// 除了霓虹招牌會閃（畫在 drawBoard），其餘都畫進靜態背景快取。
+// 店面裡的樣子是等角圖集（scene.draw）；這裡的向量畫法只用在「裝飾」分頁的縮圖。
 
 const (
 	decorRegister = iota
@@ -22,7 +22,7 @@ const (
 	decorChandelier
 )
 
-var decorPlaces = [...]string{"前櫃台", "前櫃台", "牆面", "牆面上緣", "走道", "前櫃台", "招牌", "吊燈"}
+var decorPlaces = [...]string{"前櫃台", "前櫃台", "牆面", "牆面上緣", "走道", "前櫃台", "菜單板", "吊燈"}
 
 // decorPct 是每件裝飾的收入加成百分比（顯示用）。
 var decorPct = int(math.Round(sim.DecorBonus * 100))
@@ -32,36 +32,6 @@ var (
 	neonCyan = rgb(0x5E, 0xE6, 0xFF)
 	brass    = rgb(0xD9, 0xAE, 0x52)
 )
-
-// drawDecorBG 畫已買的裝飾（背景快取用，櫃台與地板已畫好）。
-func drawDecorBG(c canvas, oy float64, n int) {
-	top := oy + counterTop
-	if n > decorRegister {
-		drawRegister(c, 64, top)
-	}
-	if n > decorVase {
-		drawVase(c, 192, top)
-	}
-	if n > decorPaintings {
-		drawPainting(c, 64, oy+66, 0)
-		drawPainting(c, 256, oy+66, 1)
-	}
-	if n > decorGarland {
-		drawGarland(c, 2, 100, oy+3, 6)
-		drawGarland(c, 220, 318, oy+3, 6)
-	}
-	if n > decorABoard {
-		drawABoard(c, 13, oy+197)
-	}
-	if n > decorPastry {
-		drawPastryCase(c, 128, top)
-	}
-	if n > decorChandelier {
-		for _, x := range []float64{60, 260} {
-			drawChandelier(c, x, oy, true)
-		}
-	}
-}
 
 // drawRegister 畫收銀機（x 中心、bottom 底部）。
 func drawRegister(c canvas, x, bottom float64) {

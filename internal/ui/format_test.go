@@ -86,48 +86,56 @@ func TestScaleFits(t *testing.T) {
 	}
 }
 
-func TestBaristaAtlas(t *testing.T) {
-	rects, scale, err := parseAtlas(assets.BaristaJSON)
+// TestPeopleAtlas 確認角色圖集有每位咖啡師、每種客人造型的每一格（tools/isoart/people.py 要和這裡的常數一致）。
+func TestPeopleAtlas(t *testing.T) {
+	a, err := parseAtlas(assets.PeopleJSON)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if scale != 2 {
-		t.Errorf("圖集每單位應為 2 px，得 %v", scale)
+	if a.Scale != 3 {
+		t.Errorf("圖集每單位應為 3 px，得 %v", a.Scale)
+	}
+	check := func(name string) {
+		if f, ok := a.Frames[name]; !ok || f.W < 50 || f.H < 100 {
+			t.Errorf("缺少或尺寸不對：%s %+v", name, f)
+		}
 	}
 	for k := range baristaKinds {
 		for _, work := range []bool{false, true} {
 			for f := range baristaFrames {
-				if r, ok := rects[baristaFrameName(k, work, f)]; !ok || r.Dx() < 60 || r.Dy() < 90 {
-					t.Errorf("缺少或尺寸不對：%s %v", baristaFrameName(k, work, f), r)
-				}
+				check(baristaFrameName(k, work, f))
 			}
 		}
+	}
+	for l := range customerLooks {
+		for _, back := range []bool{false, true} {
+			for f := range customerStandFrames {
+				check(customerFrameName(l, back, false, f))
+			}
+			for f := range customerWalkFrames {
+				check(customerFrameName(l, back, true, f))
+			}
+		}
+	}
+	if _, ok := a.Frames[customerFrameName(customerLooks, false, false, 0)]; ok {
+		t.Errorf("圖集造型比 customerLooks（%d）多，兩邊要一致", customerLooks)
+	}
+	if _, ok := a.Frames[baristaFrameName(baristaKinds, false, 0)]; ok {
+		t.Errorf("圖集咖啡師比 baristaKinds（%d）多，兩邊要一致", baristaKinds)
 	}
 }
 
-func TestCustomerAtlas(t *testing.T) {
-	rects, scale, err := parseAtlas(assets.CustomerJSON)
-	if err != nil {
-		t.Fatal(err)
+// TestSceneAtlas 確認店面圖集載得起來，而且背景剛好蓋住狀態列加店面。
+func TestSceneAtlas(t *testing.T) {
+	sp := loadSceneSprites()
+	if sp.bg.ox != 0 || sp.bg.oy != -bgTop {
+		t.Errorf("背景左上角應在 (0, %v)，得 (%v, %v)", -bgTop, sp.bg.ox, sp.bg.oy)
 	}
-	if scale != 2 {
-		t.Errorf("圖集每單位應為 2 px，得 %v", scale)
+	if w, h := sp.bg.img.Bounds().Dx(), sp.bg.img.Bounds().Dy(); w != int(W*3) || h != int((sceneH+bgTop)*3) {
+		t.Errorf("背景大小 %d×%d，期望 %v×%v", w, h, W*3, (sceneH+bgTop)*3)
 	}
-	for l := range customerLooks {
-		for _, walk := range []bool{false, true} {
-			n := customerStandFrames
-			if walk {
-				n = customerWalkFrames
-			}
-			for f := range n {
-				if r, ok := rects[customerFrameName(l, walk, f)]; !ok || r.Dx() < 44 || r.Dy() < 80 {
-					t.Errorf("缺少或尺寸不對：%s %v", customerFrameName(l, walk, f), r)
-				}
-			}
-		}
-	}
-	if _, ok := rects[customerFrameName(customerLooks, false, 0)]; ok {
-		t.Errorf("圖集造型比 customerLooks（%d）多，兩邊要一致", customerLooks)
+	if sceneY-bgTop != statusY {
+		t.Errorf("背景上緣 %v 應對齊狀態列 %v", sceneY-bgTop, statusY)
 	}
 }
 
@@ -139,7 +147,7 @@ func TestCustomerPose(t *testing.T) {
 		}
 		for _, tt := range []float64{0, 0.37, 5.2, 1234.5} {
 			for _, id := range []int64{0, 7, 99999} {
-				if f, _ := customerPose(walking, id, tt); f < 0 || f >= n {
+				if f := customerPose(walking, id, tt); f < 0 || f >= n {
 					t.Fatalf("walking=%v id=%d t=%v 格數 %d 超出 0..%d", walking, id, tt, f, n-1)
 				}
 			}
@@ -152,13 +160,20 @@ func TestCustomerPose(t *testing.T) {
 
 // TestDrawCustomerAllPoses 走過每種造型的站立與走路每一格，確保取格不會越界（曾因走路格數用在站立陣列而 panic）。
 func TestDrawCustomerAllPoses(t *testing.T) {
-	c := canvas{dst: ebiten.NewImage(64, 64), k: 1}
+	f, err := newFonts(assets.Font)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := canvas{dst: ebiten.NewImage(64, 64), k: 1, f: f}
 	for id := int64(0); id < 64; id++ {
 		for step := range 40 {
 			tt := float64(step) * 0.05
-			drawCustomer(c, &actor{id: id, x: 20, y: 50, tx: 20, ty: 50}, 0, tt)               // 站著
-			drawCustomer(c, &actor{id: id, x: 20, y: 50, tx: 60, ty: 50, cup: true}, 0, tt)    // 往右走
-			drawCustomer(c, &actor{id: id, x: 20, y: 50, tx: -20, ty: 50, kind: aLost}, 0, tt) // 往左走
+			drawCustomer(c, &actor{id: id, x: 20, y: 50, tx: 20, ty: 50}, 0, tt)                         // 站著
+			drawCustomer(c, &actor{id: id, x: 20, y: 50, tx: 20, ty: 50, turn: true}, 0, tt)             // 排隊轉彎
+			drawCustomer(c, &actor{id: id, x: 20, y: 50, tx: 60, ty: 70, cup: true}, 0, tt)              // 往右下走
+			drawCustomer(c, &actor{id: id, x: 20, y: 50, tx: 60, ty: 30, vip: true}, 0, tt)              // 往右上走
+			drawCustomer(c, &actor{id: id, x: 20, y: 50, tx: -20, ty: 50, kind: aLost}, 0, tt)           // 往左走
+			drawCustomer(c, &actor{id: id, x: 20, y: 50, tx: 20, ty: 50, kind: aLost, cup: true}, 0, tt) // 沒位子
 		}
 	}
 }

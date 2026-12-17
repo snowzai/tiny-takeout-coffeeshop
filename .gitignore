@@ -20,5 +20,6 @@
 !/.github/README.md
 .env
 
-# vex 的建置輸出與預覽（圖集複製到 assets/sprites 才進版控）
-/art/out/
+# 等角美術的建置輸出（tools/isoart/build.py；圖集複製到 assets/sprites 才進版控）
+/tools/isoart/out/
+__pycache__/
