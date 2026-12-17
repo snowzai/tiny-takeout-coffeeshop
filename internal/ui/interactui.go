@@ -15,22 +15,23 @@ import (
 // localDay 是今日推薦用的本機日期字串。
 func localDay(t time.Time) string { return t.Format("2006-01-02") }
 
-// VIP 站在店門口（右側）等人接單。
+// VIP 站在右下角（等候區旁）等人接單。
 const (
 	vipX = W - 24.0
+	vipY = 186.0
 	vipW = 78.0
 	vipH = 32.0
 )
 
 // vipBubble 是 VIP 頭上的泡泡（場景座標加 oy）。
 func vipBubble(oy float64) rectF {
-	return rectF{W - vipW - 4, oy + doorY - 80, vipW, vipH}
+	return rectF{W - vipW - 4, oy + vipY - 80, vipW, vipH}
 }
 
 // vipHit 是可以點的範圍：泡泡加上 VIP 本人。
 func vipHit(oy float64) rectF {
 	b := vipBubble(oy)
-	return rectF{b.x - 2, b.y - 2, b.w + 4, oy + doorY + 4 - (b.y - 2)}
+	return rectF{b.x - 2, b.y - 2, b.w + 4, oy + vipY + 4 - (b.y - 2)}
 }
 
 // drawStar 畫五角星（中心五邊形加五個尖角，每塊都是凸多邊形）。
@@ -58,7 +59,7 @@ func (sc *scene) drawVIPOffer(c canvas, s *sim.State, oy float64) {
 		return
 	}
 	a, ok := sc.actors[v.ID]
-	if !ok || a.kind != aVIP || math.Abs(a.x-a.tx) > 1 {
+	if !ok || a.kind != aVIP || a.walking() {
 		return // 還在走進來
 	}
 	t := sc.time
@@ -97,7 +98,7 @@ func (g *Game) clickVIP(x, y float64) bool {
 	if !ok || !vipHit(sceneY).has(x, y) {
 		return false
 	}
-	if a, ok := g.sc.actors[v.ID]; !ok || math.Abs(a.x-a.tx) > 1 {
+	if a, ok := g.sc.actors[v.ID]; !ok || a.walking() {
 		return true // 還在走進來，先吃掉這次點擊
 	}
 	switch err := g.s.AcceptVIP(v.ID); {

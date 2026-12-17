@@ -234,6 +234,8 @@ func customerFacing(a *actor, walking bool) (back, flip bool) {
 	switch a.kind {
 	case aQueue, aCounter:
 		return true, a.turn
+	case aLost: // 剛進門，往店裡看
+		return false, true
 	}
 	return false, false
 }
