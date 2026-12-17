@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"image"
 	"image/png"
 	"math"
 	"sync"
@@ -14,69 +13,49 @@ import (
 	"tinytakeout/assets"
 )
 
-// 咖啡師圖集（art/barista.vx.js）：5 位咖啡師 × 待機 / 工作 × 8 格。
-const (
-	baristaKinds   = 5
-	baristaFrames  = 8
-	baristaIdleFPS = 4.0
-	baristaWorkFPS = 10.0
-	// 圖集座標（單位）中，咖啡師中心 x 與腳底 y；外框 0.7 讓整張圖往右下多 0.7。
-	baristaOX = 16 + 0.7
-	baristaOY = 46 + 0.7
-	// 待機動畫第 5 格是眨眼；每 3 輪才用一次，其餘輪用第 4 格代替，眨眼才不會太頻繁。
-	baristaBlinkFrame = 5
-	baristaBlinkEvery = 3
-)
+// 等角店面的圖集由 tools/isoart/build.py 產生（assets/sprites/scene.* 與 people.*）。
+// JSON 格式：{"scale": 每單位像素數, "frames": {名稱: {x, y, w, h, ox, oy}}}，
+// ox/oy 是這一格左上角的座標（單位）：場景素材是場景座標，角色是相對腳底中心的座標。
 
-// atlasJSON 是 vex 圖集 JSON（TexturePacker hash 格式）中用得到的欄位。
-type atlasJSON struct {
-	Frames map[string]struct {
-		Frame struct{ X, Y, W, H int } `json:"frame"`
-	} `json:"frames"`
-	Meta struct {
-		Scale json.Number `json:"scale"` // vex 寫成字串，例如 "3"
-	} `json:"meta"`
+type atlasFrameJSON struct {
+	X, Y, W, H int
+	OX         float64 `json:"ox"`
+	OY         float64 `json:"oy"`
 }
 
-// parseAtlas 解析圖集 JSON，回傳每格在圖集中的範圍與每單位像素數。
-func parseAtlas(data []byte) (map[string]image.Rectangle, float64, error) {
+type atlasJSON struct {
+	Scale  float64                   `json:"scale"`
+	Frames map[string]atlasFrameJSON `json:"frames"`
+}
+
+// parseAtlas 解析圖集 JSON。
+func parseAtlas(data []byte) (atlasJSON, error) {
 	var a atlasJSON
 	if err := json.Unmarshal(data, &a); err != nil {
-		return nil, 0, fmt.Errorf("解析圖集 JSON：%w", err)
+		return a, fmt.Errorf("解析圖集 JSON：%w", err)
 	}
-	scale, err := a.Meta.Scale.Float64()
-	if err != nil || scale <= 0 {
-		return nil, 0, fmt.Errorf("圖集 JSON 的 meta.scale 無效：%q", a.Meta.Scale)
+	if a.Scale <= 0 {
+		return a, fmt.Errorf("圖集 JSON 的 scale 無效：%v", a.Scale)
 	}
-	rects := make(map[string]image.Rectangle, len(a.Frames))
-	for name, f := range a.Frames {
-		rects[name] = image.Rect(f.Frame.X, f.Frame.Y, f.Frame.X+f.Frame.W, f.Frame.Y+f.Frame.H)
-	}
-	return rects, scale, nil
+	return a, nil
 }
 
-func baristaFrameName(kind int, work bool, frame int) string {
-	state := "idle"
-	if work {
-		state = "work"
-	}
-	return fmt.Sprintf("barista%d_%s_%d", kind, state, frame)
-}
-
-type baristaSprites struct {
-	frames [baristaKinds][2][baristaFrames]*ebiten.Image // [咖啡師][0 待機 / 1 工作][格]
-	scale  float64
+// sprite 是圖集裡的一格。
+type sprite struct {
+	img    *ebiten.Image
+	ox, oy float64 // 左上角座標（單位）
+	scale  float64 // 每單位像素數
 }
 
 // atlas 是解碼好的圖集。圖集是內嵌檔，壞掉代表建置有問題，所以載入與取格失敗都直接 panic。
 type atlas struct {
-	sheet *ebiten.Image
-	rects map[string]image.Rectangle
-	scale float64
+	sheet  *ebiten.Image
+	frames map[string]atlasFrameJSON
+	scale  float64
 }
 
 func loadAtlas(pngData, jsonData []byte) *atlas {
-	rects, scale, err := parseAtlas(jsonData)
+	a, err := parseAtlas(jsonData)
 	if err != nil {
 		panic(err)
 	}
@@ -86,48 +65,130 @@ func loadAtlas(pngData, jsonData []byte) *atlas {
 	}
 	// Unmanaged：自己一張貼圖，不放進 Ebitengine 共用的自動圖集（避免共用圖集為了塞進這張圖整個放大）
 	sheet := ebiten.NewImageFromImageWithOptions(src, &ebiten.NewImageFromImageOptions{Unmanaged: true})
-	return &atlas{sheet: sheet, rects: rects, scale: scale}
+	return &atlas{sheet: sheet, frames: a.Frames, scale: a.Scale}
 }
 
-func (a *atlas) frame(name string) *ebiten.Image {
-	r, ok := a.rects[name]
+func (a *atlas) get(name string) sprite {
+	f, ok := a.frames[name]
 	if !ok {
 		panic(fmt.Errorf("圖集缺少 %s", name))
 	}
-	return a.sheet.SubImage(r).(*ebiten.Image)
+	img := a.sheet.SubImage(rectI(f.X, f.Y, f.W, f.H)).(*ebiten.Image)
+	return sprite{img: img, ox: f.OX, oy: f.OY, scale: a.scale}
 }
 
-// drawSprite 把一格畫成腳底中心在 (x, feet)；(ox, oy) 是圖中腳底中心的座標（單位），flip 左右翻轉。
-func drawSprite(c canvas, img *ebiten.Image, scale, ox, oy, x, feet float64, flip bool) {
-	s := c.k / scale
+// draw 把這一格畫在 (x, y)：場景素材的 (x, y) 是場景原點的位置，角色是腳底中心。
+// flip 以 x 為軸左右翻轉；alpha 是透明度。
+func (sp sprite) draw(c canvas, x, y float64, flip bool, alpha float32) {
+	s := c.k / sp.scale
 	op := &ebiten.DrawImageOptions{Filter: ebiten.FilterLinear} // 縮小時 Ebitengine 會自動用 mipmap
-	op.GeoM.Translate(-ox*scale, -oy*scale)
+	op.GeoM.Translate(sp.ox*sp.scale, sp.oy*sp.scale)
 	if flip {
 		op.GeoM.Scale(-s, s)
 	} else {
 		op.GeoM.Scale(s, s)
 	}
-	op.GeoM.Translate(x*c.k, feet*c.k)
-	c.dst.DrawImage(img, op)
+	op.GeoM.Translate(x*c.k, y*c.k)
+	if alpha < 1 {
+		op.ColorScale.ScaleAlpha(alpha)
+	}
+	c.dst.DrawImage(sp.img, op)
 }
 
-// loadBaristaSprites 只在第一次畫咖啡師時解碼圖集。
-var loadBaristaSprites = sync.OnceValue(func() *baristaSprites {
-	a := loadAtlas(assets.BaristaPNG, assets.BaristaJSON)
-	b := &baristaSprites{scale: a.scale}
+// ---- 店面素材 ----
+
+type sceneSprites struct {
+	bg, card, counter, lamps, chandeliers sprite
+	machine                               [machineTiers]sprite
+	register, vase, paintings, garland    sprite
+	aboard, pastry, neon                  sprite
+}
+
+// loadSceneSprites 只在第一次畫店面時解碼圖集。
+var loadSceneSprites = sync.OnceValue(func() *sceneSprites {
+	a := loadAtlas(assets.ScenePNG, assets.SceneJSON)
+	s := &sceneSprites{
+		bg: a.get("bg"), card: a.get("card"), counter: a.get("counter"),
+		lamps: a.get("lamps"), chandeliers: a.get("chandeliers"),
+		register: a.get("decor_register"), vase: a.get("decor_vase"), paintings: a.get("decor_paintings"),
+		garland: a.get("decor_garland"), aboard: a.get("decor_aboard"), pastry: a.get("decor_pastry"),
+		neon: a.get("decor_neon"),
+	}
+	for t := range machineTiers {
+		s.machine[t] = a.get(fmt.Sprintf("machine%d", t))
+	}
+	return s
+})
+
+// ---- 角色 ----
+
+// 咖啡師 5 位 × 待機 / 工作 × 4 格；客人 12 種造型 × 正面 / 背面 × 站立 2 格 / 走路 4 格
+// （tools/isoart/people.py 的 BARISTAS、CUSTOMERS 要一致）。
+const (
+	baristaKinds        = 5
+	baristaFrames       = 4
+	baristaIdleFPS      = 3.0
+	baristaWorkFPS      = 8.0
+	baristaBlinkFrame   = 3 // 待機第 4 格是眨眼；每 3 輪才用一次，眨眼才不會太頻繁
+	baristaBlinkEvery   = 3
+	customerLooks       = 12
+	customerStandFrames = 2
+	customerWalkFrames  = 4
+	customerWalkSpeed   = 10 // 走路一步的相位速度（弧度/秒），配合移動速度
+	customerBreathSpeed = 2  // 站著呼吸的相位速度
+)
+
+func baristaFrameName(kind int, work bool, frame int) string {
+	state := "idle"
+	if work {
+		state = "work"
+	}
+	return fmt.Sprintf("b%d_%s_%d", kind, state, frame)
+}
+
+func customerFrameName(look int, back, walk bool, frame int) string {
+	facing, state := "front", "stand"
+	if back {
+		facing = "back"
+	}
+	if walk {
+		state = "walk"
+	}
+	return fmt.Sprintf("c%d_%s_%s_%d", look, facing, state, frame)
+}
+
+type peopleSprites struct {
+	barista [baristaKinds][2][baristaFrames]sprite // [咖啡師][0 待機 / 1 工作][格]
+	stand   [customerLooks][2][customerStandFrames]sprite
+	walk    [customerLooks][2][customerWalkFrames]sprite // [造型][0 正面 / 1 背面][格]
+}
+
+var loadPeopleSprites = sync.OnceValue(func() *peopleSprites {
+	a := loadAtlas(assets.PeoplePNG, assets.PeopleJSON)
+	p := &peopleSprites{}
 	for k := range baristaKinds {
 		for w := range 2 {
 			for f := range baristaFrames {
-				b.frames[k][w][f] = a.frame(baristaFrameName(k, w == 1, f))
+				p.barista[k][w][f] = a.get(baristaFrameName(k, w == 1, f))
 			}
 		}
 	}
-	return b
+	for l := range customerLooks {
+		for b := range 2 {
+			for f := range customerStandFrames {
+				p.stand[l][b][f] = a.get(customerFrameName(l, b == 1, false, f))
+			}
+			for f := range customerWalkFrames {
+				p.walk[l][b][f] = a.get(customerFrameName(l, b == 1, true, f))
+			}
+		}
+	}
+	return p
 })
 
 // drawBarista 畫一位咖啡師，腳底中心在 (x, feet)。t 是各自錯開的動畫時間（秒）。
 func drawBarista(c canvas, x, feet float64, idx int, busy bool, t float64) {
-	b := loadBaristaSprites()
+	p := loadPeopleSprites()
 	fps, w := baristaIdleFPS, 0
 	if busy {
 		fps, w = baristaWorkFPS, 1
@@ -137,55 +198,17 @@ func drawBarista(c canvas, x, feet float64, idx int, busy bool, t float64) {
 	if !busy && frame == baristaBlinkFrame && (n/baristaFrames)%baristaBlinkEvery != 0 {
 		frame = baristaBlinkFrame - 1
 	}
-	drawSprite(c, b.frames[idx%baristaKinds][w][frame], b.scale, baristaOX, baristaOY, x, feet, false)
+	c.ellipse(x+2, feet, 6, 2, withAlpha(rgb(0x2A, 0x1A, 0x0E), 0.22))
+	p.barista[idx%baristaKinds][w][frame].draw(c, x, feet, false, 1)
 }
-
-// 客人圖集（art/customer.vx.js）：16 種造型 × 站立 4 格 / 走路 6 格。
-const (
-	customerLooks       = 16
-	customerStandFrames = 4
-	customerWalkFrames  = 6
-	customerOX          = 11 + 0.7
-	customerOY          = 39 + 0.7
-	customerWalkSpeed   = 12 // 走路一步的相位速度（弧度/秒），配合移動速度
-	customerBreathSpeed = 2  // 站著呼吸的相位速度
-)
-
-func customerFrameName(look int, walk bool, frame int) string {
-	state := "stand"
-	if walk {
-		state = "walk"
-	}
-	return fmt.Sprintf("customer%d_%s_%d", look, state, frame)
-}
-
-type customerSprites struct {
-	stand [customerLooks][customerStandFrames]*ebiten.Image
-	walk  [customerLooks][customerWalkFrames]*ebiten.Image
-	scale float64
-}
-
-var loadCustomerSprites = sync.OnceValue(func() *customerSprites {
-	a := loadAtlas(assets.CustomerPNG, assets.CustomerJSON)
-	cs := &customerSprites{scale: a.scale}
-	for l := range customerLooks {
-		for f := range customerStandFrames {
-			cs.stand[l][f] = a.frame(customerFrameName(l, false, f))
-		}
-		for f := range customerWalkFrames {
-			cs.walk[l][f] = a.frame(customerFrameName(l, true, f))
-		}
-	}
-	return cs
-})
 
 // customerLook 依 id 決定造型，同一位客人每次看起來都一樣。
 func customerLook(id int64) int {
 	return int((uint64(id) * 2654435761 >> 7) % customerLooks)
 }
 
-// customerPose 回傳這一刻的格數與身體上下位移（和 art/customer.vx.js 的 motion 相同公式）。
-func customerPose(walking bool, id int64, t float64) (frame int, bob float64) {
+// customerPose 回傳這一刻的格數。
+func customerPose(walking bool, id int64, t float64) int {
 	speed, n := float64(customerBreathSpeed), customerStandFrames
 	if walking {
 		speed, n = customerWalkSpeed, customerWalkFrames
@@ -194,48 +217,64 @@ func customerPose(walking bool, id int64, t float64) (frame int, bob float64) {
 	if ph < 0 {
 		ph++
 	}
-	frame = int(ph*float64(n)) % n
-	s := math.Sin(2 * math.Pi * float64(frame) / float64(n))
+	return int(ph*float64(n)) % n
+}
+
+// customerFacing 決定客人朝向：back = 背對畫面（朝右上），flip = 左右翻轉。
+// 走路時看移動方向；站著時，排隊與點餐面向櫃台，其他（VIP、沒位子的客人）面向店內。
+func customerFacing(a *actor, walking bool) (back, flip bool) {
+	dx, dy := a.tx-a.x, a.ty-a.y
 	if walking {
-		return frame, math.Abs(s) * 1.2
+		back = dy < -0.05
+		if back {
+			return true, dx < 0
+		}
+		return false, dx > 0
 	}
-	return frame, s * 0.4
+	switch a.kind {
+	case aQueue, aCounter:
+		return true, a.turn
+	}
+	return false, false
 }
 
 func drawCustomer(c canvas, a *actor, oy, t float64) {
-	cs := loadCustomerSprites()
+	p := loadPeopleSprites()
 	feet := oy + a.y
-	dx := a.tx - a.x
-	walking := math.Hypot(dx, a.ty-a.y) > 0.5
-	frame, bob := customerPose(walking, a.id, t)
-	left := walking && dx < -0.5
-
-	c.ellipse(a.x, feet, 7.5, 2.2, withAlpha(rgb(0, 0, 0), 0.18))
+	walking := math.Hypot(a.tx-a.x, a.ty-a.y) > 0.5
+	back, flip := customerFacing(a, walking)
+	frame := customerPose(walking, a.id, t)
 	look := customerLook(a.id)
-	var img *ebiten.Image
-	if walking {
-		img = cs.walk[look][frame]
-	} else {
-		img = cs.stand[look][frame]
+	b := 0
+	if back {
+		b = 1
 	}
-	drawSprite(c, img, cs.scale, customerOX, customerOY, a.x, feet, left)
+	c.ellipse(a.x+1.5, feet, 6, 2.2, withAlpha(rgb(0x2A, 0x1A, 0x0E), 0.24))
+	if walking {
+		p.walk[look][b][frame].draw(c, a.x, feet, flip, 1)
+	} else {
+		p.stand[look][b][frame].draw(c, a.x, feet, flip, 1)
+	}
 
-	// 拿著外帶杯（拿在走路方向那一側）
+	// 拿著外帶杯（正面時在右手、翻轉時在左手）
 	if a.cup {
 		side := 1.0
-		if left {
+		if flip {
 			side = -1
 		}
-		drawCup(c, a.x+side*9, feet-bob-8, 9, drinkColors[a.drink], false)
+		if back {
+			side = -side
+		}
+		drawCup(c, a.x+side*5.6, feet-11, 6, drinkColors[a.drink], false)
 	}
 	// VIP 頭上一顆星（等待接單時改畫泡泡，見 drawVIPOffer）
 	if a.vip && a.kind != aVIP {
-		drawStar(c, a.x, feet-bob-46, 4.5, colGold)
+		drawStar(c, a.x, feet-40, 4, colGold)
 	}
 	// 沒位子而離開的客人：紅色對話框
 	if a.kind == aLost && !walking {
-		c.roundRect(a.x-7, feet-49, 14, 13, 4, colRed)
-		c.poly(colRed, a.x-2, feet-36.5, a.x+2, feet-36.5, a.x, feet-33)
-		c.textMid(a.x, feet-49, 13, "!", 11, colCream, alignCenter)
+		c.roundRect(a.x-7, feet-51, 14, 13, 4, colRed)
+		c.poly(colRed, a.x-2, feet-38.5, a.x+2, feet-38.5, a.x, feet-35)
+		c.textMid(a.x, feet-51, 13, "!", 11, colCream, alignCenter)
 	}
 }

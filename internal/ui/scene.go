@@ -4,25 +4,17 @@ import (
 	"image/color"
 	"math"
 
-	"github.com/hajimehoshi/ebiten/v2"
-
 	"tinytakeout/internal/sim"
 )
 
-// 店面版面（場景內座標，0..W × 0..sceneH）。
+// 店面版面見 iso.go；這裡是角色移動用的常數。
 const (
-	backTop      = 82.0 // 後櫃台上緣（咖啡機放在上面）
-	counterTop   = 130.0
-	counterBot   = 142.0
-	counterSpotY = 160.0 // 正在點餐的客人站位（腳底）
-	queueY       = 190.0 // 排隊線（腳底）
-	baristaFeetY = 128.0
-	walkSpeed    = 90.0
-	tipY         = 102.0 // 小費泡泡中心，在客人右上方，不蓋住咖啡師的臉
+	walkSpeed = 80.0
+	bgTop     = 32.0 // 背景往上延伸到狀態列，金額卡片疊在上面
 )
 
-func stationX(i int) float64 { return 32 + float64(i)*64 }
-func queueX(j int) float64   { return 24 + float64(j)*34 }
+// VIP 與沒位子的客人站在店門口（右下角）。
+const doorX, doorY = W - 24.0, 186.0
 
 type actorKind int
 
@@ -44,6 +36,7 @@ type actor struct {
 	cup    bool
 	wait   float64
 	vip    bool
+	turn   bool // 排隊轉彎後的那段：面向左上
 }
 
 type floatText struct {
@@ -59,35 +52,17 @@ type scene struct {
 	floats   []floatText
 	budget   float64 // 每秒最多 4 個收款飄字
 	tipX     float64
+	tipY     float64
 	tipBorn  float64
 	vipBorn  float64
 	time     float64
 	rushFlag bool
-
-	// 牆面、層架、地板、櫃台都不會動，畫一次存起來；縮放改變時重畫。
-	bg      *ebiten.Image
-	bgK     float64
-	bgDecor int // 背景裡畫了幾件裝飾；買新的就重畫
 }
 
-// background 回傳目前縮放下的靜態背景（場景座標 0..W × 0..sceneH），含已買的裝飾。
-func (sc *scene) background(c canvas, decor int) *ebiten.Image {
-	if sc.bg != nil && sc.bgK == c.k && sc.bgDecor == decor {
-		return sc.bg
-	}
-	if sc.bg != nil {
-		sc.bg.Deallocate()
-	}
-	sc.bg = ebiten.NewImage(int(math.Ceil(W*c.k)), int(math.Ceil(sceneH*c.k)))
-	sc.bgK, sc.bgDecor = c.k, decor
-	bc := canvas{dst: sc.bg, k: c.k, f: c.f}
-	drawWall(bc, 0, decor > decorChandelier)
-	drawFloorAndCounter(bc, 0)
-	drawDecorBG(bc, 0, decor)
-	return sc.bg
+func newScene() *scene {
+	x, y := counterSpot(0)
+	return &scene{actors: map[int64]*actor{}, tipX: x + 14, tipY: y - 52}
 }
-
-func newScene() *scene { return &scene{actors: map[int64]*actor{}, tipX: stationX(0)} }
 
 func (sc *scene) spawn(id int64, x, y float64, kind actorKind, d sim.DrinkID) *actor {
 	a := &actor{id: id, x: x, y: y, tx: x, ty: y, kind: kind, drink: d}
@@ -100,35 +75,46 @@ func (sc *scene) handle(evs []sim.Event, s *sim.State) {
 	for _, e := range evs {
 		switch e.Kind {
 		case sim.EvCustomerLost:
-			a := sc.spawn(e.CustomerID, W+16, queueY, aLost, e.Drink)
-			a.tx = W - 24
+			a := sc.spawn(e.CustomerID, W+16, doorY, aLost, e.Drink)
+			a.tx = doorX
 		case sim.EvVIPSpawned:
-			a := sc.spawn(e.CustomerID, W+16, queueY, aVIP, e.Drink)
+			a := sc.spawn(e.CustomerID, W+16, doorY, aVIP, e.Drink)
 			a.tx, a.vip = vipX, true
 			sc.vipBorn = sc.time + math.Abs(W+16-vipX)/walkSpeed // 走到門口後泡泡才彈出
 		case sim.EvOrderServed:
 			if a, ok := sc.actors[e.CustomerID]; ok {
-				a.cup, a.kind = true, aLeave
-				a.tx, a.ty = -24, queueY+4
+				sc.leave(a)
 			}
+			x, y := servePoint(e.BaristaIdx)
 			if e.VIP {
-				sc.floats = append(sc.floats, floatText{x: stationX(e.BaristaIdx) + 22, y: counterTop - 30,
-					s: "VIP +" + Money(e.Amount), col: lighten(colGold, 0.35)})
+				sc.floats = append(sc.floats, floatText{x: x, y: y - 8, s: "VIP +" + Money(e.Amount), col: lighten(colGold, 0.35)})
 			} else if sc.budget >= 1 {
 				sc.budget--
-				sc.floats = append(sc.floats, floatText{x: stationX(e.BaristaIdx) + 22, y: counterTop - 22,
-					s: "+" + Money(e.Amount), col: colGold})
+				sc.floats = append(sc.floats, floatText{x: x, y: y, s: "+" + Money(e.Amount), col: colGold})
 			}
 		case sim.EvTipSpawned:
-			// 放在客人右邊、兩位咖啡師之間的空隙
-			x := stationX(0)
+			// 放在客人頭的右上方
+			x, y := counterSpot(0)
 			if a, ok := sc.actors[e.CustomerID]; ok {
-				x = a.x
+				x, y = a.tx, a.ty
 			}
-			sc.tipX = clampF(x+26, 20, W-20)
+			sc.tipX = clampF(x+14, 20, W-20)
+			sc.tipY = clampF(y-52, 40, sceneH-20)
 			sc.tipBorn = sc.time
 		}
 	}
+}
+
+// servePoint 是第 i 站出杯時飄字的位置（前櫃台檯面上方）。
+func servePoint(i int) (x, y float64) {
+	x, y = isoP(stationU(i), counterV+3, counterTopZ)
+	return x + 6, y - 14
+}
+
+// leave 讓客人拿著杯子往畫面下方離開。
+func (sc *scene) leave(a *actor) {
+	a.cup, a.kind, a.turn = true, aLeave, false
+	a.tx, a.ty = exitPoint(a.x, a.y)
 }
 
 // update 同步排隊 / 製作中的客人站位並移動角色。
@@ -141,9 +127,11 @@ func (sc *scene) update(dt float64, s *sim.State) {
 		present[q.CustomerID] = true
 		a, ok := sc.actors[q.CustomerID]
 		if !ok {
-			a = sc.spawn(q.CustomerID, W+16, queueY, aQueue, q.Drink)
+			x, y := spawnPoint()
+			a = sc.spawn(q.CustomerID, x, y, aQueue, q.Drink)
 		}
-		a.kind, a.tx, a.ty, a.vip = aQueue, queueX(j), queueY, q.VIP
+		a.kind, a.vip, a.turn = aQueue, q.VIP, j >= queueTurn
+		a.tx, a.ty = queueSpot(j)
 	}
 	for i, b := range s.BaristaViews() {
 		if !b.Busy {
@@ -152,15 +140,16 @@ func (sc *scene) update(dt float64, s *sim.State) {
 		present[b.CustomerID] = true
 		a, ok := sc.actors[b.CustomerID]
 		if !ok {
-			a = sc.spawn(b.CustomerID, queueX(0), queueY, aCounter, b.Drink)
+			x, y := queueSpot(0)
+			a = sc.spawn(b.CustomerID, x, y, aCounter, b.Drink)
 		}
-		a.kind, a.tx, a.ty, a.vip = aCounter, stationX(i), counterSpotY, b.VIP
+		a.kind, a.vip, a.turn = aCounter, b.VIP, false
+		a.tx, a.ty = counterSpot(i)
 	}
 	vip, hasVIP := s.CurrentVIP()
 	for id, a := range sc.actors {
 		if (a.kind == aQueue || a.kind == aCounter) && !present[id] {
-			a.kind, a.cup = aLeave, true
-			a.tx, a.ty = -24, queueY+4
+			sc.leave(a)
 		}
 		// 沒接的 VIP（逾時或離線清掉）從門口離開
 		if a.kind == aVIP && !present[id] && (!hasVIP || vip.ID != id) {
@@ -202,39 +191,81 @@ func (sc *scene) update(dt float64, s *sim.State) {
 
 func clampF(v, lo, hi float64) float64 { return math.Max(lo, math.Min(hi, v)) }
 
-// draw 畫店面，oy 是場景在畫面上的 y 偏移。
+// draw 畫店面，oy 是場景在畫面上的 y 偏移。背景往上延伸到狀態列（金額卡片在上面）。
 func (sc *scene) draw(c canvas, s *sim.State, oy float64) {
 	t := sc.time
 	_, rush := s.Rush()
-	op := &ebiten.DrawImageOptions{}
-	op.GeoM.Translate(0, oy*c.k)
-	c.dst.DrawImage(sc.background(c, s.DecorOwned), op)
-	drawBoard(c, s, oy, t)
+	closed := !s.Open()
+	decor := s.DecorOwned
+	sp := loadSceneSprites()
 
-	// 咖啡機、咖啡師、進度條
+	// 只畫在狀態列到店面底部之間（離開的客人會走出店面下緣）
+	top := oy - bgTop
+	clip := c.dst.SubImage(imageRect(0, top*c.k, W*c.k, (oy+sceneH)*c.k))
+	c.dst = asImage(clip)
+
+	sp.bg.draw(c, 0, oy, false, 1)
+
+	// 牆上與地上的裝飾
+	if decor > decorPaintings {
+		sp.paintings.draw(c, 0, oy, false, 1)
+	}
+	if decor > decorGarland {
+		sp.garland.draw(c, 0, oy, false, 1)
+	}
+	if decor > decorNeon && !rush && !closed {
+		sp.neon.draw(c, 0, oy, false, float32(0.7+0.3*math.Sin(t*2.2)))
+	}
+	if decor > decorABoard {
+		sp.aboard.draw(c, 0, oy, false, 1)
+	}
+
+	// 咖啡機與咖啡師（在前櫃台後面）
 	views := s.BaristaViews()
+	tier := machineTier(s.MachineLv)
 	for i := 0; i < sim.MaxBaristas; i++ {
-		x := stationX(i)
 		if i >= len(views) {
 			if i == len(views) {
-				// 下一個可雇用的位置貼一張徵人啟事
-				c.roundRect(x-11, oy+60, 22, 15, 2, withAlpha(colCream, 0.85))
-				c.circle(x, oy+61, 1.4, colRed)
-				c.textMid(x, oy+61, 14, "徵人", 8, colWallDk, alignCenter)
+				drawHireSign(c, i, oy)
 			}
 			continue
 		}
 		v := views[i]
-		drawMachine(c, x, oy+56, s.MachineLv, v.Busy, drinkColors[v.Drink], t+float64(i)*0.7)
-		drawBarista(c, x, oy+baristaFeetY, i, v.Busy, t+float64(i))
+		dx, dy := machineOffset(i)
+		sp.machine[tier].draw(c, dx, oy+dy, false, 1)
 		if v.Busy {
-			p := clampF(v.Progress, 0, 1)
-			c.roundRect(x-18, oy+43, 38, 7, 3.5, rgb(0x1E, 0x14, 0x0E))
-			c.roundFrame(x-18, oy+43, 38, 7, 3.5, 1, withAlpha(colCream, 0.8))
-			if p > 0 {
-				c.roundRect(x-17, oy+44, math.Max(5, 36*p), 5, 2.5, colGreen)
+			drawBrewing(c, i, oy, drinkColors[v.Drink], t+float64(i)*0.7)
+		}
+		x, y := baristaPos(i)
+		drawBarista(c, x, oy+y, i, v.Busy, t+float64(i))
+	}
+
+	// 前櫃台與檯面上的裝飾
+	sp.counter.draw(c, 0, oy, false, 1)
+	if decor > decorRegister {
+		sp.register.draw(c, 0, oy, false, 1)
+	}
+	if decor > decorPastry {
+		sp.pastry.draw(c, 0, oy, false, 1)
+	}
+	if decor > decorVase {
+		sp.vase.draw(c, 0, oy, false, 1)
+	}
+
+	// 吊燈（買了金色吊燈就換掉）與光暈
+	glow := withAlpha(lighten(colGold, 0.3), 0.05)
+	if decor > decorChandelier {
+		sp.chandeliers.draw(c, 0, oy, false, 1)
+		glow = withAlpha(lighten(colGold, 0.3), 0.07)
+	} else {
+		sp.lamps.draw(c, 0, oy, false, 1)
+	}
+	if !closed {
+		for _, u := range lampUs {
+			x, y := isoP(u, lampV, lampZ-6)
+			for _, r := range []float64{16, 10} {
+				c.circle(x, oy+y, r, glow)
 			}
-			drawCup(c, x-24, oy+51, 10, drinkColors[v.Drink], false)
 		}
 	}
 
@@ -250,10 +281,17 @@ func (sc *scene) draw(c canvas, s *sim.State, oy float64) {
 	sc.drawVIPOffer(c, s, oy)
 
 	// 休息中店面變暗；尖峰時加一層淡淡的暖色
-	if !s.Open() {
-		c.rect(0, oy, W, sceneH, withAlpha(rgb(0x10, 0x08, 0x04), 0.28))
+	if closed {
+		c.rect(0, top, W, sceneH+bgTop, withAlpha(rgb(0x10, 0x08, 0x04), 0.32))
 	} else if rush {
-		c.rect(0, oy, W, sceneH, withAlpha(rgb(0xFF, 0x70, 0x40), 0.05+0.03*math.Sin(t*4)))
+		c.rect(0, top, W, sceneH+bgTop, withAlpha(rgb(0xFF, 0x70, 0x40), 0.05+0.03*math.Sin(t*4)))
+	}
+
+	// 製作進度條（畫在咖啡機上方，不會被客人蓋住）
+	for i, v := range views {
+		if v.Busy {
+			drawProgress(c, i, oy, v.Progress, drinkColors[v.Drink])
+		}
 	}
 
 	// 小費泡泡：彈出、上下浮動、外圈倒數
@@ -288,142 +326,51 @@ func easeOutBack(x float64) float64 {
 }
 
 func (sc *scene) tipRect(oy float64) rectF {
-	return rectF{sc.tipX - 14, oy + tipY - 14, 28, 28}
+	return rectF{sc.tipX - 14, oy + sc.tipY - 14, 28, 28}
 }
 
-// drawWall 畫後牆：木板、層架、吊燈、後櫃台。
-// drawWall 畫牆面、吊燈與層架；chandelier 表示吊燈已換成金色吊燈（由 drawDecorBG 畫）。
-func drawWall(c canvas, oy float64, chandelier bool) {
-	c.rect(0, oy, W, backTop, colWall)
-	for i, x := 0, 0.0; x < W; i, x = i+1, x+20 {
-		if i%2 == 1 {
-			c.rect(x, oy, 20, backTop, withAlpha(rgb(0xFF, 0xF0, 0xE0), 0.03))
-		}
-		c.rect(x, oy, 1, backTop, withAlpha(colWallDk, 0.9))
-	}
-	c.rect(0, oy, W, 3, darken(colWall, 0.3))
-	// 吊燈與光暈
-	for _, x := range []float64{60, 260} {
-		if chandelier {
-			break
-		}
-		for i, r := range []float64{30, 22, 14} {
-			c.circle(x, oy+16, r, withAlpha(colGold, 0.025+0.012*float64(i)))
-		}
-		c.line(x, oy, x, oy+9, 1, rgb(0x2A, 0x1C, 0x14))
-		c.poly(rgb(0x3A, 0x5A, 0x4E), x-6, oy+15, x+6, oy+15, x+3, oy+9, x-3, oy+9)
-		c.circle(x, oy+15.5, 2, lighten(colGold, 0.4))
-	}
-	// 左層架：杯子、咖啡豆罐、盆栽
-	drawShelf(c, 6, 92, oy+32)
-	for i := 0; i < 3; i++ {
-		c.roundRect(12+float64(i)*7, oy+24, 6, 8, 1, colCream)
-	}
-	for i, col := range []color.RGBA{rgb(0x6B, 0x42, 0x26), rgb(0x8A, 0x5A, 0x34)} {
-		x := 42 + float64(i)*13
-		c.roundRect(x, oy+21, 10, 11, 2, withAlpha(rgb(0xE8, 0xF0, 0xF0), 0.35))
-		c.roundRect(x+1, oy+25, 8, 7, 1.5, col)
-		c.rect(x-0.5, oy+20, 11, 2.5, rgb(0x6A, 0x6A, 0x70))
-	}
-	drawPlant(c, 80, oy+32)
-	// 右層架：咖啡豆袋、杯子
-	drawShelf(c, 228, 92, oy+32)
-	for i := 0; i < 2; i++ {
-		x := 234 + float64(i)*17
-		c.roundRect(x, oy+19, 14, 13, 3, rgb(0xC9, 0xA9, 0x7A))
-		c.rect(x+3, oy+24, 8, 4, rgb(0x6B, 0x42, 0x26))
-	}
-	for i := 0; i < 3; i++ {
-		c.roundRect(270+float64(i)*7, oy+24, 6, 8, 1, colCream)
-	}
-	drawPlant(c, 304, oy+32)
-	// 櫃台後方地板（咖啡師站的地方）：棋盤磁磚
-	fy := oy + backTop + 6
-	c.rect(0, fy, W, counterTop-backTop-6, colFloor)
-	for row, y := 0, fy; y < oy+counterTop; row, y = row+1, y+14 {
-		for col, x := 0, 0.0; x < W; col, x = col+1, x+16 {
-			if (row+col)%2 == 0 {
-				c.rect(x, y, 16, math.Min(14, oy+counterTop-y), withAlpha(rgb(0, 0, 0), 0.07))
-			}
-		}
-	}
-	c.rect(0, fy, W, 3, withAlpha(rgb(0, 0, 0), 0.18))
-	// 後櫃台（咖啡機放在上面）
-	c.rect(0, oy+backTop, W, 6, colCounter)
-	c.rect(0, oy+backTop, W, 1.5, colCounterT)
+// drawHireSign 在下一個可雇用的工作站，後吧台上立一張徵人啟事。
+func drawHireSign(c canvas, i int, oy float64) {
+	x, y := isoP(stationU(i), 4.5, 15.2)
+	y += oy
+	c.line(x, y, x, y-6, 1, rgb(0x5A, 0x3E, 0x2E))
+	c.roundRect(x-11, y-20, 22, 15, 2, withAlpha(colCream, 0.92))
+	c.roundFrame(x-11, y-20, 22, 15, 2, 0.8, withAlpha(rgb(0x8A, 0x6A, 0x4A), 0.8))
+	c.circle(x, y-19, 1.4, colRed)
+	c.textMid(x, y-19, 14, "徵人", 8, colWallDk, alignCenter)
 }
 
-func drawShelf(c canvas, x, w, y float64) {
-	c.rect(x, y, w, 3, colCounterT)
-	c.rect(x, y+3, w, 1.5, withAlpha(rgb(0, 0, 0), 0.3))
-	c.rect(x+6, y+3, 2, 4, colCounter)
-	c.rect(x+w-8, y+3, 2, 4, colCounter)
-}
-
-func drawPlant(c canvas, x, bottom float64) {
-	leaf, leafDk := rgb(0x5F, 0xA8, 0x5A), rgb(0x3E, 0x7A, 0x3C)
-	c.circle(x-4, bottom-12, 4, leafDk)
-	c.circle(x+4, bottom-13, 4, leafDk)
-	c.circle(x, bottom-16, 4.5, leaf)
-	c.circle(x-2, bottom-11, 3.5, leaf)
-	c.poly(rgb(0xC0, 0x6A, 0x40), x-5, bottom-8, x+5, bottom-8, x+4, bottom, x-4, bottom)
-	c.rect(x-5.5, bottom-9, 11, 2, rgb(0xD4, 0x7E, 0x52))
-}
-
-// drawBoard 畫中間的招牌；尖峰時改成閃爍的紅框與倒數。
-func drawBoard(c canvas, s *sim.State, oy, t float64) {
-	remain, rush := s.Rush()
-	closed := !s.Open()
-	if closed {
-		rush = false
+// drawBrewing 畫製作中的效果：沖煮頭下的杯子與機頂的蒸氣。
+func drawBrewing(c canvas, i int, oy float64, drink color.RGBA, t float64) {
+	u0 := stationU0 + stationDU*float64(i)
+	// 沖煮頭（左邊那組）下方的杯子與咖啡流
+	gx, gy := isoP(u0+machDU*0.34-0.3, machV+machDV+1.6, machZ)
+	gy += oy
+	if math.Mod(t*2, 1) < 0.7 {
+		c.line(gx, gy-5.5, gx, gy-3, 0.7, rgb(0x5A, 0x34, 0x1E))
 	}
-	x, y, w, h := 104.0, oy+6, 112.0, 32.0
-	frame := colCounterT
-	if rush {
-		pulse := 0.5 + 0.5*math.Sin(t*6)
-		c.roundRect(x-4, y-3, w+8, h+6, 6, withAlpha(colRed, 0.15+0.2*pulse))
-		frame = mix(colRed, colGold, pulse*0.4)
-	}
-	if closed {
-		frame = darken(colRed, 0.25)
-	}
-	if s.DecorOwned > decorNeon && !rush && !closed {
-		drawNeonFrame(c, x, y, w, h, t)
-	}
-	c.roundRect(x, y, w, h, 3, rgb(0x22, 0x18, 0x12))
-	c.roundFrame(x, y, w, h, 3, 1.5, frame)
-	switch {
-	case closed:
-		c.textMid(x+w/2, y+1, 15, "休息中 · 等待進貨", 9, lighten(colRed, 0.35), alignCenter)
-	case rush:
-		c.textMid(x+w/2, y+1, 15, "上班尖峰 ×2.5  "+ClockText(remain), 9, lighten(colRed, 0.35), alignCenter)
-	default:
-		c.textMid(x+w/2, y+1, 15, "TINY TAKEOUT", 9, colGold, alignCenter)
-	}
-	for i := range sim.Drinks {
-		drawCup(c, x+22+float64(i)*13.6, y+h-3, 11, drinkColors[i], i >= s.DrinksUnlocked)
+	drawCup(c, gx, gy, 4.5, drink, false)
+	// 蒸氣
+	sx, sy := isoP(u0+machDU*0.7, machV+machDV/2, machZ+machH+1)
+	sy += oy
+	for k := 0; k < 3; k++ {
+		ph := math.Mod(t*0.7+float64(k)/3, 1)
+		px := sx + math.Sin(ph*6+float64(k)*2)*2.2
+		c.circle(px, sy-ph*14, 1.4+ph*2.4, withAlpha(colCream, (1-ph)*0.5))
 	}
 }
 
-// drawFloorAndCounter 畫前櫃台與外面走道（咖啡師腳底在櫃台上緣之上，不會被蓋到）。
-func drawFloorAndCounter(c canvas, oy float64) {
-	// 櫃台後的地板只露出一點，畫在咖啡師下方（被前櫃台蓋住的部分不影響）
-	c.rect(0, oy+counterTop, W, counterBot-counterTop, colCounter)
-	for x := 6.0; x < W; x += 64 {
-		c.roundFrame(x, oy+counterTop+4, 52, 6, 1.5, 1, withAlpha(darken(colCounter, 0.3), 0.8))
+// drawProgress 畫咖啡機上方的製作進度條與飲品杯。
+func drawProgress(c canvas, i int, oy, p float64, drink color.RGBA) {
+	x, y := isoP(stationU(i), machV+machDV/2, machZ+machH+10)
+	y += oy
+	p = clampF(p, 0, 1)
+	c.roundRect(x-13, y-3, 30, 6, 3, rgb(0x1E, 0x14, 0x0E))
+	c.roundFrame(x-13, y-3, 30, 6, 3, 0.8, withAlpha(colCream, 0.8))
+	if p > 0 {
+		c.roundRect(x-12, y-2, math.Max(4, 28*p), 4, 2, colGreen)
 	}
-	c.rect(0, oy+counterTop, W, 3, colCounterT)
-	c.rect(0, oy+counterTop+3, W, 1, withAlpha(rgb(0, 0, 0), 0.2))
-	// 走道磁磚
-	c.rect(0, oy+counterBot, W, sceneH-counterBot, colWalk)
-	for x := 0.0; x < W; x += 32 {
-		c.rect(x, oy+counterBot, 1, sceneH-counterBot, withAlpha(colWalkLine, 0.55))
-	}
-	c.rect(0, oy+172, W, 1, withAlpha(colWalkLine, 0.55))
-	c.rect(0, oy+counterBot, W, 4, withAlpha(rgb(0, 0, 0), 0.16))
-	for x := 12.0; x < W; x += 48 {
-		c.roundRect(x, oy+queueY+6, 24, 1.5, 0.7, colWalkLine)
-	}
+	drawCup(c, x-18, y+4, 9, drink, false)
 }
 
 func sortActors(a []*actor) {
@@ -431,44 +378,5 @@ func sortActors(a []*actor) {
 		for j := i; j > 0 && (a[j].y < a[j-1].y || (a[j].y == a[j-1].y && a[j].id < a[j-1].id)); j-- {
 			a[j], a[j-1] = a[j-1], a[j]
 		}
-	}
-}
-
-func drawMachine(c canvas, x, y float64, lv int, busy bool, drink color.RGBA, t float64) {
-	body := rgb(0x70, 0x70, 0x74)
-	switch {
-	case lv >= sim.MachineMax:
-		body = colGold
-	case lv >= 30:
-		body = rgb(0xB8, 0x73, 0x33)
-	case lv >= 10:
-		body = rgb(0xB0, 0xB4, 0xBA)
-	}
-	if busy {
-		// 蒸氣
-		for k := 0; k < 3; k++ {
-			ph := math.Mod(t*0.7+float64(k)/3, 1)
-			px := x - 4 + math.Sin(ph*6+float64(k)*2)*2.5
-			c.circle(px, y+4-ph*16, 1.6+ph*2.6, withAlpha(colCream, (1-ph)*0.45))
-		}
-	}
-	c.roundRect(x-13, y+5, 26, 21, 3, body)
-	c.fillRound(x-13, y+5, 26, 4, [4]float64{3, 3, 0, 0}, darken(body, 0.25))
-	c.rect(x-12, y+9, 1.5, 16, withAlpha(rgb(0xFF, 0xFF, 0xFF), 0.18))
-	// 壓力錶與指示燈
-	c.circle(x-6, y+12, 2.6, colCream)
-	c.line(x-6, y+12, x-6+math.Cos(-2.2+float64(lv)*0.05)*2, y+12+math.Sin(-2.2+float64(lv)*0.05)*2, 0.8, colWallDk)
-	light := darken(colGreen, 0.3)
-	if busy && math.Mod(t*2, 1) < 0.6 {
-		light = lighten(colGreen, 0.3)
-	}
-	c.circle(x+8, y+11, 1.5, light)
-	// 沖煮頭、把手、滴水盤
-	c.rect(x-4, y+15, 8, 3, rgb(0x2A, 0x2A, 0x2A))
-	c.line(x+3, y+17, x+10, y+18.5, 2, rgb(0x2A, 0x2A, 0x2A))
-	c.rect(x-9, y+24, 18, 2, darken(body, 0.45))
-	if busy {
-		c.line(x, y+18, x, y+19.5, 1, drink)
-		c.roundRect(x-2.5, y+19.5, 5, 4.5, 1, colCream)
 	}
 }

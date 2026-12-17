@@ -24,13 +24,13 @@ const (
 
 // vipBubble 是 VIP 頭上的泡泡（場景座標加 oy）。
 func vipBubble(oy float64) rectF {
-	return rectF{W - vipW - 4, oy + queueY - 80, vipW, vipH}
+	return rectF{W - vipW - 4, oy + doorY - 80, vipW, vipH}
 }
 
 // vipHit 是可以點的範圍：泡泡加上 VIP 本人。
 func vipHit(oy float64) rectF {
 	b := vipBubble(oy)
-	return rectF{b.x - 2, b.y - 2, b.w + 4, oy + queueY + 4 - (b.y - 2)}
+	return rectF{b.x - 2, b.y - 2, b.w + 4, oy + doorY + 4 - (b.y - 2)}
 }
 
 // drawStar 畫五角星（中心五邊形加五個尖角，每塊都是凸多邊形）。

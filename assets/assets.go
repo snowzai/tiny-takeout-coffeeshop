@@ -7,18 +7,19 @@ import _ "embed"
 //go:embed font.ttf
 var Font []byte
 
-// 咖啡師圖集：art/barista.vx.js 用 vex 產生（每單位 2 px），見該檔開頭的重建方式。
+// 等角店面圖集：背景、櫃台、吊燈、咖啡機、裝飾、金額卡片。
+// 由 tools/isoart/build.py 產生（每單位 3 px），改了 tools/isoart/ 的畫法要重跑。
 //
-//go:embed sprites/barista.png
-var BaristaPNG []byte
+//go:embed sprites/scene.png
+var ScenePNG []byte
 
-//go:embed sprites/barista.json
-var BaristaJSON []byte
+//go:embed sprites/scene.json
+var SceneJSON []byte
 
-// 客人圖集：art/customer.vx.js 用 vex 產生（每單位 2 px）。
+// 角色圖集：咖啡師與客人（tools/isoart/people.py，同一支 build.py 產生）。
 //
-//go:embed sprites/customer.png
-var CustomerPNG []byte
+//go:embed sprites/people.png
+var PeoplePNG []byte
 
-//go:embed sprites/customer.json
-var CustomerJSON []byte
+//go:embed sprites/people.json
+var PeopleJSON []byte

@@ -702,8 +702,8 @@ func (g *Game) Draw(screen *ebiten.Image) {
 		g.drawMini(c)
 	} else {
 		g.drawTitle(c)
-		g.drawStatus(c)
 		g.sc.draw(c, g.s, sceneY)
+		g.drawStatus(c) // 金額卡片疊在店面上緣
 		g.drawTabs(c)
 		g.drawList(c)
 		g.drawBottom(c)

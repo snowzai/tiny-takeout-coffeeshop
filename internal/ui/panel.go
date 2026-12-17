@@ -23,7 +23,7 @@ var (
 	rPin       = rectF{240, 2, 24, 20}
 	rMiniBtn   = rectF{266, 2, 24, 20}
 	rClose     = rectF{292, 2, 24, 20}
-	rChip      = rectF{212, statusY + 6, 102, 20}
+	rChip      = rectF{cardX + cardW - 118, cardY + cardH - 25, 110, 18}
 	rSettings  = rectF{262, bottomY + 3, 52, 18}
 	tabNames   = []string{"升級", "菜單", "庫存", "任務", "裝飾", "統計"}
 	qtyOptions = []sim.BuyQty{sim.BuyOne, sim.BuyTen, sim.BuyMax}
@@ -161,24 +161,53 @@ func (g *Game) drawTitle(c canvas) {
 	c.line(rClose.x+17, rClose.y+5, rClose.x+7, rClose.y+15, 2, colCream)
 }
 
+// 金額卡片：深色圓角卡片疊在店面上緣（點陣世界地圖是圖集裡的 card）。
+const (
+	cardX, cardY = 6.0, statusY + 2.0
+	cardW, cardH = 308.0, 52.0
+)
+
+var (
+	cardInk  = rgb(0xE6, 0xD8, 0xC6)
+	cardDim  = rgb(0xA8, 0x98, 0x86)
+	cardPill = rgb(0x33, 0x28, 0x1F)
+)
+
+// drawStatus 畫金額卡片：左上店名（尖峰 / 休息時改成狀態），右上每秒收入，中間大字餘額，右下升級建議。
 func (g *Game) drawStatus(c canvas) {
-	c.rect(0, statusY, W, 32, colPanel)
-	c.rect(0, statusY+31, W, 1, withAlpha(rgb(0, 0, 0), 0.25))
-	// 金錢：買東西時數字會短暫放大
+	t := g.sc.time
+	c.roundRect(cardX+1, cardY+3, cardW, cardH, 10, withAlpha(rgb(0x1A, 0x0E, 0x06), 0.28)) // 影子
+	loadSceneSprites().card.draw(c, cardX, cardY, false, 1)
+
+	remain, rush := g.s.Rush()
+	head, headCol := "**** TINY TAKEOUT", cardDim
+	switch {
+	case !g.s.Open():
+		head, headCol = "休息中 · 等待進貨", lighten(colRed, 0.35)
+	case rush:
+		head = "上班尖峰 ×2.5  " + ClockText(remain)
+		headCol = mix(lighten(colRed, 0.35), colGold, 0.5+0.5*math.Sin(t*6))
+	}
+	c.textMid(cardX+12, cardY+4, 14, head, 9, headCol, alignLeft)
+
+	r := g.s.Rate()
+	rate := "+" + RateText(r.PerSecond) + "/s"
+	if remain, boost := g.s.Boost(); boost {
+		c.roundRect(cardX+cardW-118, cardY+5, 110, 13, 6.5, cardPill)
+		c.textMid(cardX+cardW-14, cardY+5, 13, rate+"  ×2 "+ClockText(remain), 9, colGold, alignRight)
+	} else {
+		c.textMid(cardX+cardW-12, cardY+4, 14, rate, 10, cardInk, alignRight)
+	}
+
+	// 餘額：買東西時金幣放大、字變亮；字級不做動畫（每個字級都要另建字形快取）
 	pulse := 0.0
 	if g.moneyPulse > 0 {
 		pulse = math.Sin(g.moneyPulse / 0.35 * math.Pi)
 	}
-	// 只放大金幣、字變亮；字級不做動畫（每個字級都要另建字形快取）
-	drawCoin(c, 15, statusY+16, 7+pulse*1.5)
-	c.textMid(27, statusY, 32, Money(g.s.Money), 16, mix(colGold, colCream, pulse*0.6), alignLeft)
-	r := g.s.Rate()
-	if remain, boost := g.s.Boost(); boost {
-		c.textMid(150, statusY-6, 32, "+"+RateText(r.PerSecond)+"/s", 11, colGold, alignLeft)
-		c.textMid(150, statusY+7, 32, "×2 "+ClockText(remain), 9, lighten(colGold, 0.25), alignLeft)
-	} else {
-		c.textMid(150, statusY, 32, "+"+RateText(r.PerSecond)+"/s", 11, colCream, alignLeft)
-	}
+	c.textMid(cardX+12, cardY+18, 12, "餘額：", 8, cardDim, alignLeft)
+	drawCoin(c, cardX+19, cardY+38, 6+pulse*1.5)
+	c.textMid(cardX+29, cardY+28, 20, Money(g.s.Money), 17, mix(cardInk, colGold, 0.35+pulse*0.65), alignLeft)
+
 	label, col := "全部升級完成", colGreenDk
 	switch {
 	case !g.stock.open:
@@ -194,7 +223,7 @@ func (g *Game) drawStatus(c canvas) {
 		col = lighten(col, 0.12)
 	}
 	c.roundRect(rChip.x, rChip.y, rChip.w, rChip.h, rChip.h/2, withAlpha(col, 0.9))
-	c.textMid(rChip.x+rChip.w/2, rChip.y, rChip.h, label, 11, colCream, alignCenter)
+	c.textMid(rChip.x+rChip.w/2, rChip.y, rChip.h, label, 10, colCream, alignCenter)
 }
 
 func (g *Game) drawTabs(c canvas) {
