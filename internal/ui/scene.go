@@ -13,9 +13,6 @@ const (
 	bgTop     = 32.0 // 背景往上延伸到狀態列，金額卡片疊在上面
 )
 
-// VIP 與沒位子的客人站在店門口（右下角）。
-const doorX, doorY = W - 24.0, 186.0
-
 type actorKind int
 
 const (
@@ -37,6 +34,36 @@ type actor struct {
 	wait   float64
 	vip    bool
 	turn   bool // 排隊轉彎後的那段：面向左上
+	// goal 是最後要到的位置，path 是 (tx, ty) 之後還要經過的點；goal 沒變就不重排路線。
+	goal    pt
+	hasGoal bool
+	path    []pt
+}
+
+// walking 回傳客人是否還在走（還沒到 goal）。
+func (a *actor) walking() bool {
+	return len(a.path) > 0 || math.Hypot(a.tx-a.x, a.ty-a.y) > 1
+}
+
+// goTo 讓客人經過 via 走到 goal；goal 跟現在一樣就不動（每幀都會被叫到）。
+func (a *actor) goTo(goal pt, via ...pt) {
+	if a.hasGoal && a.goal == goal {
+		return
+	}
+	a.goal, a.hasGoal = goal, true
+	a.path = append(append([]pt(nil), via...), goal)
+	a.tx, a.ty = a.path[0].x, a.path[0].y
+	a.path = a.path[1:]
+}
+
+// routeLen 是從 (x, y) 經過 pts 的路線長度。
+func routeLen(x, y float64, pts ...pt) float64 {
+	n := 0.0
+	for _, p := range pts {
+		n += math.Hypot(p.x-x, p.y-y)
+		x, y = p.x, p.y
+	}
+	return n
 }
 
 type floatText struct {
@@ -64,8 +91,8 @@ func newScene() *scene {
 	return &scene{actors: map[int64]*actor{}, tipX: x + 14, tipY: y - 52}
 }
 
-func (sc *scene) spawn(id int64, x, y float64, kind actorKind, d sim.DrinkID) *actor {
-	a := &actor{id: id, x: x, y: y, tx: x, ty: y, kind: kind, drink: d}
+func (sc *scene) spawn(id int64, p pt, kind actorKind, d sim.DrinkID) *actor {
+	a := &actor{id: id, x: p.x, y: p.y, tx: p.x, ty: p.y, kind: kind, drink: d}
 	sc.actors[id] = a
 	return a
 }
@@ -75,12 +102,16 @@ func (sc *scene) handle(evs []sim.Event, s *sim.State) {
 	for _, e := range evs {
 		switch e.Kind {
 		case sim.EvCustomerLost:
-			a := sc.spawn(e.CustomerID, W+16, doorY, aLost, e.Drink)
-			a.tx = doorX
+			// 推門進來看到客滿，站一下就從門口離開
+			a := sc.spawn(e.CustomerID, doorOutside(), aLost, e.Drink)
+			a.goTo(doorInside())
 		case sim.EvVIPSpawned:
-			a := sc.spawn(e.CustomerID, W+16, doorY, aVIP, e.Drink)
-			a.tx, a.vip = vipX, true
-			sc.vipBorn = sc.time + math.Abs(W+16-vipX)/walkSpeed // 走到門口後泡泡才彈出
+			// 從門口進來，繞過等候區走到右下角等人接單；走到了泡泡才彈出
+			d := doorOutside()
+			a := sc.spawn(e.CustomerID, d, aVIP, e.Drink)
+			a.vip = true
+			a.goTo(vipSpot(), vipRoute()...)
+			sc.vipBorn = sc.time + routeLen(d.x, d.y, append(vipRoute(), vipSpot())...)/walkSpeed
 		case sim.EvOrderServed:
 			if a, ok := sc.actors[e.CustomerID]; ok {
 				sc.leave(a)
@@ -111,10 +142,31 @@ func servePoint(i int) (x, y float64) {
 	return x + 6, y - 14
 }
 
-// leave 讓客人拿著杯子往畫面下方離開。
+// leave 讓客人拿著杯子從門口離開（繞到隊伍前方的走道，不穿過排隊的人）。
 func (sc *scene) leave(a *actor) {
 	a.cup, a.kind, a.turn = true, aLeave, false
-	a.tx, a.ty = exitPoint(a.x, a.y)
+	r := exitRoute(pt{a.x, a.y})
+	a.goTo(r[len(r)-1], r[:len(r)-1]...)
+}
+
+// backOut 讓沒進隊伍的客人（客滿、沒接的 VIP）原路走回門外。
+func backOut(a *actor) {
+	a.kind = aLostLeave
+	if a.vip {
+		r := vipRoute()
+		a.goTo(doorOutside(), r[1], r[0])
+		return
+	}
+	a.goTo(doorOutside())
+}
+
+// fromVIP 是剛被接單的 VIP 走去排隊或櫃台的中途點（從右下角原路繞回來）。
+func fromVIP(a *actor) []pt {
+	if a.kind != aVIP {
+		return nil
+	}
+	r := vipRoute()
+	return []pt{r[1], r[0]}
 }
 
 // update 同步排隊 / 製作中的客人站位並移動角色。
@@ -126,12 +178,16 @@ func (sc *scene) update(dt float64, s *sim.State) {
 	for j, q := range s.Queue() {
 		present[q.CustomerID] = true
 		a, ok := sc.actors[q.CustomerID]
-		if !ok {
-			x, y := spawnPoint()
-			a = sc.spawn(q.CustomerID, x, y, aQueue, q.Drink)
+		var via []pt
+		if ok {
+			via = fromVIP(a)
+		} else {
+			a = sc.spawn(q.CustomerID, doorOutside(), aQueue, q.Drink)
+			via = queueEntry(j)
 		}
+		x, y := queueSpot(j)
+		a.goTo(pt{x, y}, via...)
 		a.kind, a.vip, a.turn = aQueue, q.VIP, j >= queueTurn
-		a.tx, a.ty = queueSpot(j)
 	}
 	for i, b := range s.BaristaViews() {
 		if !b.Busy {
@@ -141,10 +197,11 @@ func (sc *scene) update(dt float64, s *sim.State) {
 		a, ok := sc.actors[b.CustomerID]
 		if !ok {
 			x, y := queueSpot(0)
-			a = sc.spawn(b.CustomerID, x, y, aCounter, b.Drink)
+			a = sc.spawn(b.CustomerID, pt{x, y}, aCounter, b.Drink)
 		}
+		x, y := counterSpot(i)
+		a.goTo(pt{x, y}, fromVIP(a)...)
 		a.kind, a.vip, a.turn = aCounter, b.VIP, false
-		a.tx, a.ty = counterSpot(i)
 	}
 	vip, hasVIP := s.CurrentVIP()
 	for id, a := range sc.actors {
@@ -153,7 +210,7 @@ func (sc *scene) update(dt float64, s *sim.State) {
 		}
 		// 沒接的 VIP（逾時或離線清掉）從門口離開
 		if a.kind == aVIP && !present[id] && (!hasVIP || vip.ID != id) {
-			a.kind, a.tx = aLostLeave, W+30
+			backOut(a)
 		}
 		// 移動
 		dx, dy := a.tx-a.x, a.ty-a.y
@@ -167,11 +224,16 @@ func (sc *scene) update(dt float64, s *sim.State) {
 			a.y += dy / dist * step
 		} else {
 			a.x, a.y = a.tx, a.ty
+			if len(a.path) > 0 { // 到了中途點，往下一個點走
+				a.tx, a.ty = a.path[0].x, a.path[0].y
+				a.path = a.path[1:]
+				continue
+			}
 			switch a.kind {
 			case aLost:
 				a.wait += dt
 				if a.wait > 0.6 {
-					a.kind, a.tx = aLostLeave, W+30
+					backOut(a)
 				}
 			case aLeave, aLostLeave:
 				delete(sc.actors, id)

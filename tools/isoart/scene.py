@@ -17,6 +17,8 @@ LAMP_US = (36.5, 50.1, 63.7, 77.3)
 LAMP_V, LAMP_Z = 25.5, 56.0
 MENU_U, MENU_Z = 34.0, 47.0       # 菜單板左上角（右牆上）
 MENU_W, MENU_H = 67.0, 15.0
+DOOR_V0, DOOR_V1, DOOR_H = 62.0, 72.0, 26.0  # 左牆的玻璃門（客人進出），要和 iso.go 的 doorV 一致
+ABOARD_UV = (3, 29)                            # A 字板：前櫃台左端旁邊，不擋門與排隊
 
 
 BG_TOP = 32  # 背景往上多畫 32，延伸到金額卡片後面（狀態列）
@@ -122,6 +124,36 @@ def side_table(c, u, v):
     c.cup(tx + 3.4, ty - 10.4, 0.9)
 
 
+def door(c):
+    """左牆的玻璃門：深木框、玻璃、踢腳板、推把與 OPEN 牌。"""
+    w = (DOOR_V1 - DOOR_V0) * S5
+    h = DOOR_H
+    c.add(f'<g transform="{face_v(0, DOOR_V0, DOOR_H)}">'
+          # 門框（蓋掉後面的直框與橫框）
+          f'<rect x="-1.6" y="-2.4" width="{f(w + 3.2)}" height="{f(h + 2.4)}" fill="#4A3020"></rect>'
+          # 玻璃：看得到窗外，稍微暖一點、亮一點
+          f'<rect x="1.4" y="1.2" width="{f(w - 2.8)}" height="{f(h - 6.4)}" fill="#FFF1DC" opacity="0.18"></rect>'
+          f'<rect x="1.4" y="1.2" width="{f(w - 2.8)}" height="{f(h - 6.4)}" fill="url(#sky)" opacity="0.55"></rect>'
+          f'<polygon points="3,{f(h - 6)} 7,{f(h - 6)} {f(w * 0.55)},1.2 {f(w * 0.55 - 4)},1.2" fill="#FFFFFF" opacity="0.2"></polygon>'
+          # 踢腳板與門縫
+          f'<rect x="1.4" y="{f(h - 5.2)}" width="{f(w - 2.8)}" height="5.2" fill="#6B4A30"></rect>'
+          f'<line x1="{f(w / 2)}" y1="0" x2="{f(w / 2)}" y2="{f(h)}" stroke="#2E1E14" stroke-width="0.7"></line>'
+          # 推把
+          f'<rect x="{f(w / 2 - 2.6)}" y="{f(h * 0.38)}" width="0.9" height="7" rx="0.45" fill="#D9AE52"></rect>'
+          f'<rect x="{f(w / 2 + 1.7)}" y="{f(h * 0.38)}" width="0.9" height="7" rx="0.45" fill="#D9AE52"></rect>'
+          # OPEN 牌
+          f'<line x1="{f(w / 2 - 3)}" y1="5.6" x2="{f(w / 2)}" y2="3.4" stroke="#3A2A20" stroke-width="0.3"></line>'
+          f'<line x1="{f(w / 2 + 3)}" y1="5.6" x2="{f(w / 2)}" y2="3.4" stroke="#3A2A20" stroke-width="0.3"></line>'
+          f'<rect x="{f(w / 2 - 5)}" y="5.6" width="10" height="4.2" rx="0.8" fill="#2F6A4A" stroke="#F3E5C8" stroke-width="0.3"></rect>'
+          f'<text x="{f(w / 2)}" y="8.9" text-anchor="middle" font-size="3.1" font-weight="700" fill="#F3E5C8" '
+          'font-family="Helvetica Neue, Arial, sans-serif">OPEN</text>'
+          '</g>')
+    # 門楣上的小雨遮
+    a, b = P(0, DOOR_V0 - 1.5, DOOR_H + 1), P(0, DOOR_V1 + 1.5, DOOR_H + 1)
+    c.poly([a, b, P(3.4, DOOR_V1 + 1.5, DOOR_H - 1), P(3.4, DOOR_V0 - 1.5, DOOR_H - 1)], "#2F6A4A")
+    c.add(L(P(3.4, DOOR_V0 - 1.5, DOOR_H - 1), P(3.4, DOOR_V1 + 1.5, DOOR_H - 1), "#F3E5C8", 0.6))
+
+
 def background():
     """不透明的店面背景：玻璃牆與城市、木牆板、地板、後吧台、冷藏櫃、盆栽、等候區。"""
     c = Canvas()
@@ -153,6 +185,7 @@ def background():
     c.add(L(P(0, 0), P(0, 0, 140), "#FFF8EE", 2.6))
     for (k0, k1) in ((6, 14), (40, 46), (62, 68)):
         c.poly([P(0, k0, 10), P(0, k0 + 4, 10), P(0, k1 + 4, 60), P(0, k1, 60)], "#FFFFFF", ' opacity="0.16"')
+    door(c)
 
     # 地板
     c.poly(floor, "url(#planks)")
@@ -160,6 +193,10 @@ def background():
     c.add(f'<polyline points="{pts(P(0, 76), P(0, 0), P(88, 0))}" fill="none" stroke="#5A3E26" stroke-width="2.4" opacity="0.35" filter="url(#soft)"></polyline>')
     for k in (10, 34, 58):
         c.poly([P(3, k), P(3, k + 9), P(24, k + 9), P(24, k)], "#FFD999", ' opacity="0.28" filter="url(#soft)"')
+    # 門口地墊
+    c.poly([P(0.6, DOOR_V0 + 0.8), P(0.6, DOOR_V1 - 0.8), P(6, DOOR_V1 - 0.8), P(6, DOOR_V0 + 0.8)], "#5A3A2A")
+    c.poly([P(1.2, DOOR_V0 + 1.5), P(1.2, DOOR_V1 - 1.5), P(5.4, DOOR_V1 - 1.5), P(5.4, DOOR_V0 + 1.5)], "none",
+           ' stroke="#8A5E40" stroke-width="0.5"')
 
     # 右牆上的菜單板
     c.add(f'<g transform="{face_u(MENU_U, 0, MENU_Z)}">'
@@ -422,7 +459,7 @@ def decor_garland():
 def decor_aboard():
     c = Canvas()
     c.add('<g filter="url(#warm)">')
-    x, y = P(3, 64)
+    x, y = P(*ABOARD_UV)
     wood = "#9A6A3E"
     c.shadow(x + 2, y + 0.5, 9, 2, 0.2)
     c.add(L((x - 6, y - 24), (x - 9, y), "#7A5432", 1.4))

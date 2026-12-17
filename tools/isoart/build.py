@@ -31,6 +31,11 @@ MAX_W = 2048
 PAD = 8  # 縮小時用 mipmap，格子之間留寬一點才不會互相滲色
 
 
+def aboard_region():
+    x, y = scene.P(*scene.ABOARD_UV)
+    return (x - 12, y - 29, 26, 32)
+
+
 def scene_pieces():
     p = [("bg", scene.background(), (0, -scene.BG_TOP, scene.SW, scene.SH + scene.BG_TOP)),
          ("card", scene.card(), (0, 0, scene.CARD_W, scene.CARD_H)),
@@ -43,7 +48,7 @@ def scene_pieces():
           ("decor_vase", scene.decor_vase(), (246, 110, 18, 24)),
           ("decor_paintings", scene.decor_paintings(), (277, 63, 35, 29)),
           ("decor_garland", scene.decor_garland(), (-6, 16, 332, 76)),
-          ("decor_aboard", scene.decor_aboard(), (14, 82, 26, 32)),
+          ("decor_aboard", scene.decor_aboard(), aboard_region()),
           ("decor_pastry", scene.decor_pastry(), (196, 94, 46, 33)),
           ("decor_neon", scene.decor_neon(), scene.menu_region(6))]
     return [(n, c.svg(), r) for n, c, r in p]

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"image"
+	"math"
 
 	"tinytakeout/internal/sim"
 )
@@ -22,7 +23,10 @@ const (
 	lampV, lampZ         = 25.5, 56.0
 
 	machineTiers = 4
-	queueTurn    = 5 // 排隊第 5 位起轉彎，沿 u 往右排
+	queueTurn    = 4 // 排隊第 5 位起轉彎，沿 u 往右排
+
+	doorV = 67.0 // 左牆玻璃門中央的 v（tools/isoart/scene.py 的 DOOR_V0..DOOR_V1）
+	laneV = 72.0 // 出門的走道：在隊伍前方，不穿過排隊的人
 )
 
 // 吊燈的 u（在咖啡師之間，不擋臉）。
@@ -47,21 +51,51 @@ func machineOffset(i int) (dx, dy float64) {
 	return 2 * stationDU * float64(i), stationDU * float64(i)
 }
 
-// queueSpot 是排隊第 j 位的腳底：先沿左側往前排，第 queueTurn 位起轉彎往右排。
+// queueSpot 是排隊第 j 位的腳底：先沿左牆往門口排，第 queueTurn 位起轉彎往右排。
 func queueSpot(j int) (x, y float64) {
 	if j < queueTurn {
-		return isoP(8, 39+6.5*float64(j), 0)
+		return isoP(8, 39+6*float64(j), 0)
 	}
-	return isoP(14+7*float64(j-queueTurn), 69, 0)
+	return isoP(15+6.5*float64(j-queueTurn), 61, 0)
 }
 
-// spawnPoint 是新客人進場的位置（畫面左外側）。
-func spawnPoint() (x, y float64) { return isoP(8, 110, 0) }
-
-// exitPoint 是從 (x, y) 拿了杯子往畫面下方離開的終點。
-func exitPoint(x, y float64) (float64, float64) {
+// queueEntry 是剛進門的客人走到排隊第 j 位的中途點：轉彎後那段從隊伍前方繞過去，不擦過排隊的人。
+func queueEntry(j int) []pt {
+	if j < queueTurn {
+		return nil
+	}
+	x, y := queueSpot(j)
 	u, _ := isoUV(x, y)
-	return isoP(u, 135, 0)
+	return []pt{isoPt(u, laneV-5)}
+}
+
+// doorOutside 是門外（客人在這裡出現、走到這裡消失）；doorInside 是剛進門的位置。
+func doorOutside() pt { return isoPt(-6, doorV) }
+func doorInside() pt  { return isoPt(4, doorV+2) }
+
+// vipSpot 是 VIP 等人接單的位置（右下角，等候區旁）。
+func vipSpot() pt { return pt{vipX, vipY} }
+
+// vipRoute 是門口和 VIP 位置之間的中途點（繞過等候區的椅子）。
+func vipRoute() []pt { return []pt{isoPt(60, laneV), isoPt(90, 66)} }
+
+// exitRoute 是從 p 走出門的路線：櫃台前的客人先往前走到隊伍前方的走道，再沿走道出門。
+func exitRoute(p pt) []pt {
+	u, v := isoUV(p.x, p.y)
+	switch {
+	case u < 12: // 還在左側的隊伍裡：門就在旁邊
+		return []pt{doorOutside()}
+	case v >= 55: // 轉彎後的隊伍或走道上
+		return []pt{isoPt(u, laneV), doorOutside()}
+	}
+	return []pt{isoPt(math.Max(u, 46), laneV), doorOutside()}
+}
+
+type pt struct{ x, y float64 }
+
+func isoPt(u, v float64) pt {
+	x, y := isoP(u, v, 0)
+	return pt{x, y}
 }
 
 // machineTier 依咖啡機等級選外觀：基本、不鏽鋼（10+）、紅銅（30+）、金色（滿級）。
